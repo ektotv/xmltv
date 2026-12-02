@@ -1,4 +1,4 @@
-import type { XmltvDom, XmltvDomNode } from './types';
+import type { XmltvDom, XmltvDomNode } from './types.ts';
 
 export function writer(xmltvDom: XmltvDom): string {
   let out = '';

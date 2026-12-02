@@ -1,6 +1,6 @@
-import { objectToDom } from './objectToDom.js';
-import { parser } from './parser.js';
-import { toObject } from './toObject.js';
+import { objectToDom } from './objectToDom.ts';
+import { parser } from './parser.ts';
+import { toObject } from './toObject.ts';
 import type {
   Xmltv,
   XmltvAudio,
@@ -22,9 +22,9 @@ import type {
   XmltvSubtitle,
   XmltvUrl,
   XmltvVideo,
-} from './types';
-import { writer } from './writer.js';
-import { addAttributeTranslation, addTagTranslation } from './xmltvTranslations.js';
+} from './types.ts';
+import { writer } from './writer.ts';
+import { addAttributeTranslation, addTagTranslation } from './xmltvTranslations.ts';
 
 type ParseXmltvOptions = {
   asDom: boolean;
@@ -53,7 +53,7 @@ function parseXmltv(xmltvString: string, options: ParseXmltvOptions = { asDom: f
     return parsed;
   }
 
-  return <Xmltv>toObject(parsed);
+  return toObject(parsed) as Xmltv;
 }
 
 /**

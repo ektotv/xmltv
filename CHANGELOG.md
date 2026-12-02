@@ -1,4 +1,4 @@
-# @iptv/xmltv
+# Changelog
 
 ## 1.0.1
 

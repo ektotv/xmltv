@@ -1,7 +1,7 @@
-import type { XmltvDomNode } from './types';
-import { dateToXmltvUtcTimestamp } from './utils.js';
-import { XmltvAttributes, xmltvAttributes } from './xmltvTagsAttributes.js';
-import { xmltvAttributeTranslationsReversed, xmltvTagTranslationsReversed } from './xmltvTranslations.js';
+import type { XmltvDomNode } from './types.ts';
+import { dateToXmltvUtcTimestamp } from './utils.ts';
+import { type XmltvAttributes, xmltvAttributes } from './xmltvTagsAttributes.ts';
+import { xmltvAttributeTranslationsReversed, xmltvTagTranslationsReversed } from './xmltvTranslations.ts';
 
 /**
  * Converts an XMLTV object to a DOM tree

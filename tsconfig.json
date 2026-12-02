@@ -4,20 +4,21 @@
     "useDefineForClassFields": true,
     "module": "ESNext",
     "lib": ["ESNext", "DOM"],
-    "moduleResolution": "Node",
+    "types": ["node"],
+    "moduleResolution": "Bundler",
     "strict": true,
     "resolveJsonModule": true,
     "isolatedModules": false,
     "esModuleInterop": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
-    "skipLibCheck": true,
-    "baseUrl": "./"
+    "skipLibCheck": true
   },
-  "ts-node": {
-    "files": true
-  },
-  "include": ["src", "tests", "benchmark"]
+  "include": ["src", "tests", "benchmark", "tools"],
+  "exclude": ["tests/consumer"]
 }

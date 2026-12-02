@@ -704,7 +704,9 @@ The shape of the `Xmltv` type is designed to match the [XMLTV DTD](https://raw.g
 
 Contributions are welcome! Even better if they align with the [future goals](#-future-goals).
 
-You'll need to be able to run the tests and benchmarks. To do so, you will need to run the `./create-fixtures.sh` script in the `tests/fixtures` directory to generate the necessary fixture files.
+The Node version is set in `.prototools` for [proto](https://moonrepo.dev/proto), and the pnpm version is set by `packageManager` in `package.json`.
+
+You'll need to be able to run the tests and benchmarks. To do so, you will need to run the `./create-fixtures.sh` script in the `tools` directory to generate the necessary fixture files.
 
 To be accepted your PR must pass all tests and not negatively impact the benchmarks. Some commands to help you:
 
@@ -713,7 +715,7 @@ To be accepted your PR must pass all tests and not negatively impact the benchma
 - `pnpm run benchmark` - Run the benchmarks with vitest
 - `pnpm run nanobench` - Run additional benchmarks
 
-This project uses [Changesets](https://github.com/changesets/changesets) to manage releases. For you, this just means your PR must come with an appropriate changeset file. If you're not sure how to do this, just ask and I'll be happy to help, or read the changesets documentation on [adding a changeset](https://github.com/changesets/changesets/blob/main/docs/adding-a-changeset.md).
+This project uses [release-plan](https://github.com/embroider-build/release-plan) to manage releases. The changelog is built from pull request titles and labels, so give your PR a title that makes sense to users of the library. See [RELEASE.md](./RELEASE.md) for the labels and the release steps.
 
 ## 📄 License & Credit
 

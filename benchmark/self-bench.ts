@@ -1,8 +1,8 @@
-#!/usr/bin/env -S ts-node --esm
+#!/usr/bin/env node
 import fs from 'node:fs';
 import { add, complete, cycle, suite } from 'benny';
-import { parseXmltv } from '../src/main.js';
-import { files } from '../tests/fixtures/files.js';
+import { parseXmltv } from '../src/main.ts';
+import { files } from '../tests/fixtures/files.ts';
 
 files.unshift('example.xml');
 

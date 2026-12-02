@@ -1,6 +1,6 @@
-import { reverseMap } from './utils.js';
-import { xmltvAttributes, xmltvTags } from './xmltvTagsAttributes.js';
-import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.js';
+import { reverseMap } from './utils.ts';
+import { xmltvAttributes, xmltvTags } from './xmltvTagsAttributes.ts';
+import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.ts';
 
 /**
  * The map of XMLTV strings to preferred JS strings
