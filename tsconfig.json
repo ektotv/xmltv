@@ -19,5 +19,6 @@
     "noImplicitReturns": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "benchmark", "tools"]
+  "include": ["src", "tests", "benchmark", "tools"],
+  "exclude": ["tests/consumer"]
 }

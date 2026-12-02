@@ -23,26 +23,42 @@ jobs:
       - uses: ./.github/actions/setup
 
   typecheck:
-    name: '${{ matrix.typescript-scenario }}'
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [install_dependencies]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  # Checks that the built package can be used from older and newer TypeScript versions
+  consumer_types:
+    name: 'Package types with ${{ matrix.typescript-scenario }}'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     needs: [build]
-    continue-on-error: true
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         typescript-scenario:
-          - typescript@5.8
+          - typescript@4.8
+          - typescript@4.9
+          - typescript@5.0
+          - typescript@6.0
           - typescript@7.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/download-built-package
-      - name: 'Change TS to ${{ matrix.typescript-scenario }}'
-        run: 'pnpm add --save-dev ${{ matrix.typescript-scenario}}'
-        working-directory: ./
-      - name: 'Type checking'
-        run: pnpm lint;
+      - name: Pack the built package
+        run: pnpm pack
+      - name: 'Install the package and ${{ matrix.typescript-scenario }} in the consumer fixture'
+        run: npm install --no-save ../../iptv-xmltv-*.tgz ${{ matrix.typescript-scenario }}
+        working-directory: tests/consumer
+      - name: Type check the consumer fixture
+        run: npx tsc -p .
+        working-directory: tests/consumer
 
   build:
     name: Build
