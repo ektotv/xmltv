@@ -1,5 +1,10 @@
 name: Setup Node, pnpm and dependencies
 description: Installs pnpm from packageManager, Node from .prototools, then the dependencies
+inputs:
+  registry-url:
+    description: Optional registry to set up for npm authentication
+    required: false
+    default: ''
 runs:
   using: 'composite'
   steps:
@@ -11,6 +16,7 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ steps.node.outputs.version }}
+        registry-url: ${{ inputs.registry-url }}
         cache: pnpm
     - name: Install dependencies
       shell: bash

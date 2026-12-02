@@ -52,14 +52,10 @@
     "benny": "node ./benchmark/benchmark.ts",
     "nanobench": "node ./benchmark/nanobench.ts",
     "self": "node ./benchmark/self-bench.ts",
-    "changeset": "changeset",
-    "prerelease": "pnpm run build && pnpm run test:ci",
-    "release": "changeset publish",
+    "prepublishOnly": "pnpm run build",
     "prettier": "prettier --write ."
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^2.0.0",
-    "@changesets/cli": "^3.1.0",
     "@microsoft/api-extractor": "^7.60.2",
     "@trivago/prettier-plugin-sort-imports": "^6.0.3",
     "@types/argparse": "^2.0.17",
@@ -71,6 +67,7 @@
     "fast-xml-parser": "^5.12.1",
     "nanobench": "^3.0.0",
     "prettier": "^3.10.1",
+    "release-plan": "^0.20.1",
     "typescript": "^6.0.3",
     "unplugin-dts": "^1.1.2",
     "vite": "^8.4.0",

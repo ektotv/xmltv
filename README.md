@@ -715,7 +715,7 @@ To be accepted your PR must pass all tests and not negatively impact the benchma
 - `pnpm run benchmark` - Run the benchmarks with vitest
 - `pnpm run nanobench` - Run additional benchmarks
 
-This project uses [Changesets](https://github.com/changesets/changesets) to manage releases. For you, this just means your PR must come with an appropriate changeset file. If you're not sure how to do this, just ask and I'll be happy to help, or read the changesets documentation on [adding a changeset](https://github.com/changesets/changesets/blob/main/docs/adding-a-changeset.md).
+This project uses [release-plan](https://github.com/embroider-build/release-plan) to manage releases. The changelog is built from pull request titles and labels, so give your PR a title that makes sense to users of the library. See [RELEASE.md](./RELEASE.md) for the labels and the release steps.
 
 ## 📄 License & Credit
 
