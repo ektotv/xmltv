@@ -1,5 +1,5 @@
 import { objectToDom } from './objectToDom.ts';
-import { parser } from './parser.ts';
+import { parser, parseRaw } from './parser.ts';
 import { toObject } from './toObject.ts';
 import type {
   Xmltv,
@@ -44,16 +44,15 @@ type WriteXmltvOptions = {
  * @param options.asDom If true, the xmltv file will be returned as a DOM tree
  */
 function parseXmltv(xmltvString: string, options: ParseXmltvOptions & { asDom: true }): XmltvDom;
-function parseXmltv(xmltvString: string, options: ParseXmltvOptions & { asDom: false }): XmltvDom;
+function parseXmltv(xmltvString: string, options: ParseXmltvOptions & { asDom: false }): Xmltv;
 function parseXmltv(xmltvString: string): Xmltv;
 
 function parseXmltv(xmltvString: string, options: ParseXmltvOptions = { asDom: false }): Xmltv | XmltvDom {
-  const parsed = parser(xmltvString);
   if (options.asDom) {
-    return parsed;
+    return parser(xmltvString);
   }
 
-  return toObject(parsed) as Xmltv;
+  return toObject(parseRaw(xmltvString));
 }
 
 /**
@@ -78,8 +77,7 @@ function writeXmltv(xmltv: Xmltv | XmltvDom, options: WriteXmltvOptions = { from
     }
     return writer(xmltv);
   }
-  const dom = objectToDom(xmltv);
-  return writer(dom);
+  return writer(objectToDom(xmltv as Xmltv));
 }
 
 export { parseXmltv, writeXmltv, writer, parser, objectToDom, addTagTranslation, addAttributeTranslation };

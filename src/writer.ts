@@ -1,62 +1,63 @@
 import type { XmltvDom, XmltvDomNode } from './types.ts';
 
+const selfClosingElements = new Set(['new', 'icon', 'previously-shown']);
+
+/**
+ * Writes a DOM tree to an XMLTV string
+ *
+ * The XML declaration and the doctype are added when the tree does not have them.
+ */
 export function writer(xmltvDom: XmltvDom): string {
   let out = '';
-  function writeChildren(node: XmltvDom) {
-    if (node)
-      for (var i = 0; i < node.length; i++) {
-        if (typeof node[i] === 'string') {
-          if ((node[i] as string).includes('!DOCTYPE')) {
-            out += '<' + (node[i] as string).trim() + '>';
-            continue;
-          }
-          out += (node[i] as string).trim();
-        } else {
-          writeNode(node[i]);
-        }
-      }
-  }
+  let hasDeclaration = false;
+  let hasDoctype = false;
+
   function writeNode(node: XmltvDomNode) {
-    if (typeof node === 'string') return;
-    out += '<' + node.tagName;
-    for (const attr in node.attributes) {
-      if (typeof node.attributes[attr] === 'string' && node.attributes[attr].indexOf('"') === -1) {
-        out += ' ' + attr + '="' + node.attributes[attr].trim() + '"';
-      } else if (typeof node.attributes[attr] === 'boolean') {
-        out += ' ' + attr + '="' + (node.attributes[attr] ? 'yes' : 'no') + '"';
-      } else {
-        out += ' ' + attr + "='" + node.attributes[attr] + "'";
-      }
-    }
-
-    if (['new', 'icon', 'previously-shown'].indexOf(node.tagName) >= 0) {
-      out += '/>';
+    if (typeof node === 'string') {
+      out += node.trim();
       return;
     }
 
-    if (node.tagName === '?xml') {
+    const { tagName, attributes, children } = node;
+    out += '<' + tagName;
+
+    for (const name in attributes) {
+      let value = attributes[name];
+      if (typeof value === 'boolean') value = value ? 'yes' : 'no';
+      value = String(value).trim();
+
+      out += value.indexOf('"') === -1 ? ' ' + name + '="' + value + '"' : ' ' + name + "='" + value + "'";
+    }
+
+    if (tagName.charCodeAt(0) === 63 /* ? */) {
       out += '?>';
-      return;
+    } else if (selfClosingElements.has(tagName)) {
+      out += '/>';
+    } else {
+      out += '>';
+      for (let i = 0; i < children.length; i++) {
+        writeNode(children[i]);
+      }
+      out += '</' + tagName + '>';
     }
-    out += '>';
-    if (typeof node.children === 'boolean') {
-      out += node.children ? 'yes' : 'no';
-      return;
+  }
+
+  for (let i = 0; i < xmltvDom.length; i++) {
+    const node = xmltvDom[i];
+
+    if (typeof node === 'string' && node.includes('!DOCTYPE')) {
+      hasDoctype = true;
+      out += '<' + node.trim() + '>';
+      continue;
     }
-    writeChildren(node.children);
-    out += '</' + node.tagName + '>';
+
+    if (typeof node !== 'string' && node.tagName === '?xml') hasDeclaration = true;
+    writeNode(node);
   }
 
-  writeChildren(xmltvDom);
-
-  let header = '';
-
-  if (out.indexOf('?xml') === -1) {
-    header += '<?xml version="1.0" encoding="UTF-8"?>';
-  }
-  if (out.indexOf('!DOCTYPE') === -1) {
-    header += '<!DOCTYPE tv SYSTEM "xmltv.dtd">';
-  }
-
-  return header + out;
+  return (
+    (hasDeclaration ? '' : '<?xml version="1.0" encoding="UTF-8"?>') +
+    (hasDoctype ? '' : '<!DOCTYPE tv SYSTEM "xmltv.dtd">') +
+    out
+  );
 }

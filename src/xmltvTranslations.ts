@@ -1,37 +1,17 @@
-import { reverseMap } from './utils.ts';
 import { xmltvAttributes, xmltvTags } from './xmltvTagsAttributes.ts';
 import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.ts';
 
 /**
- * The map of XMLTV strings to preferred JS strings
+ * Maps between XMLTV names and the keys used on the `Xmltv` object.
  *
- * Why use a map?
- *
- * Instead of using a function to convert to camelCase, we use a map.
- * This is because performance is important in this library, and picking
- * from a map is faster than running a function. It also allows us to
- * translate by any rule we want, pluralisation, internationalisation, etc.
- *
- * Here are the results of running a benchmark comparing picking from a
- * map vs running a transform function:
- *       map: 6 470 122 ops/s, ±0.21%   | fastest
- *   convert: 232 614 ops/s, ±0.27%     | slowest, 96.4% slower
- *
+ * A name that has no entry is used unchanged. Maps are used instead of a
+ * camelCase function because a lookup is much faster, and because some
+ * translations are not a case change (`channel` becomes `channels`).
  */
-
-type XmltvTagTranslations = Map<XmltvTags, string>;
-type XmltvAttributeTranslations = Map<XmltvAttributes, string>;
-type XmltvTagTranslationsReversed = Map<string, XmltvTags>;
-type XmltvAttributeTranslationsReversed = Map<string, XmltvAttributes>;
-
-const xmltvTagTranslations: XmltvTagTranslations = new Map([...xmltvTags.map((x) => [x, x] as [XmltvTags, string])]);
-
-const xmltvAttributeTranslations: XmltvAttributeTranslations = new Map([
-  ...xmltvAttributes.map((x) => [x, x] as [XmltvAttributes, string]),
-]);
-
-const xmltvTagTranslationsReversed = reverseMap<XmltvTagTranslationsReversed>(xmltvTagTranslations);
-const xmltvAttributeTranslationsReversed = reverseMap<XmltvAttributeTranslationsReversed>(xmltvAttributeTranslations);
+const xmltvTagTranslations = new Map<string, string>();
+const xmltvTagTranslationsReversed = new Map<string, string>();
+const xmltvAttributeTranslations = new Map<string, string>();
+const xmltvAttributeTranslationsReversed = new Map<string, string>();
 
 /**
  * Adds or modifies a translation for a XMLTV tag
@@ -44,13 +24,8 @@ function addTagTranslation(key: XmltvTags, value: string) {
     throw new Error(`Invalid tag: ${key}`);
   }
 
-  const map: XmltvTagTranslations = xmltvTagTranslations;
-  const reverse: XmltvTagTranslationsReversed = xmltvTagTranslationsReversed;
-
-  if (map && reverse) {
-    map.set(key, value);
-    reverse.set(value, key);
-  }
+  xmltvTagTranslations.set(key, value);
+  xmltvTagTranslationsReversed.set(value, key);
 }
 
 /**
@@ -64,13 +39,8 @@ function addAttributeTranslation(key: XmltvAttributes, value: string) {
     throw new Error(`Invalid attribute: ${key}`);
   }
 
-  const map: XmltvAttributeTranslations = xmltvAttributeTranslations;
-  const reverse: XmltvAttributeTranslationsReversed = xmltvAttributeTranslationsReversed;
-
-  if (map && reverse) {
-    map.set(key, value);
-    reverse.set(value, key);
-  }
+  xmltvAttributeTranslations.set(key, value);
+  xmltvAttributeTranslationsReversed.set(value, key);
 }
 
 addTagTranslation('display-name', 'displayName');
@@ -99,5 +69,3 @@ export {
   addTagTranslation,
   addAttributeTranslation,
 };
-
-export type { XmltvTagTranslations, XmltvAttributeTranslations };

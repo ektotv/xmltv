@@ -1,16 +1,17 @@
-import type { Xmltv, XmltvDomNode } from './types.ts';
+import type { Xmltv, XmltvDom, XmltvDomNode } from './types.ts';
 import { xmltvTimestampToUtcDate } from './utils.ts';
-import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.ts';
 import { xmltvAttributeTranslations, xmltvTagTranslations } from './xmltvTranslations.ts';
 
-const questionMarkCC = '?'.charCodeAt(0);
+type XmltvElement = Exclude<XmltvDomNode, string>;
 
 /**
- * Elements that can only be used once wherever they appear.
+ * Elements that can only be used once wherever they appear, so they are stored as a
+ * single value. Every other element is stored as an array.
+ *
  * eg <credits> can only be used once in a <programme> element
  * but <actor> can be used multiple times in a <credits> element
  */
-const singleUseElements: XmltvTags[] = [
+const singleUseElements = new Set([
   'credits',
   'date',
   'language',
@@ -23,172 +24,103 @@ const singleUseElements: XmltvTags[] = [
   'new',
   'video',
   'audio',
-  // Sub-elements of 'video'
+  // Sub-elements of 'video' and 'audio'
   'present',
   'colour',
   'aspect',
   'quality',
-  // Sub-elements of 'audio'
-  'present',
   'stereo',
-
-  //sub-elements of rating and star rating
+  // Sub-element of 'rating' and 'star-rating'
   'value',
-];
+]);
 
 /**
- * Elements that do not have children or attributes so can be rendered as a scalar
- *
- * eg <date>2020-01-01</date> should render as
- * { date: "2020-01-01" }
- *    instead of
- * { date: { _value: "2020-01-01" } }
+ * Converts the text of an element that never has attributes or child elements.
+ * These elements are stored as the value itself instead of `{ _value: ... }`.
  */
-const elementsAsScalar: XmltvTags[] = ['date', 'value', 'aspect', 'present', 'colour', 'quality', 'stereo'];
+const scalarElements: Record<string, (text: string) => unknown> = {
+  date: xmltvTimestampToUtcDate,
+  present: (text) => text === 'yes',
+  colour: (text) => text === 'yes',
+  value: (text) => text,
+  aspect: (text) => text,
+  quality: (text) => text,
+  stereo: (text) => text,
+};
+
+function convertAttribute(name: string, value: string) {
+  switch (name) {
+    case 'start':
+    case 'stop':
+    case 'pdc-start':
+    case 'vps-start':
+    case 'date':
+      return xmltvTimestampToUtcDate(value);
+    case 'width':
+    case 'height':
+    case 'size':
+      return Number(value);
+    case 'guest':
+      return value === 'yes';
+    default:
+      return value;
+  }
+}
+
+function convertElement(node: XmltvElement): unknown {
+  const { tagName, attributes, children } = node;
+
+  if (tagName === 'new') return true;
+
+  const out: Record<string, unknown> = {};
+
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+
+    if (typeof child === 'string') {
+      const text = child.trim();
+      if (!text || '_value' in out) continue;
+
+      if (!attributes && children.length === 1 && tagName in scalarElements) {
+        return scalarElements[tagName](text);
+      }
+
+      out._value = tagName === 'length' ? Number(text) : text;
+      continue;
+    }
+
+    const key = xmltvTagTranslations.get(child.tagName) ?? child.tagName;
+    const value = convertElement(child);
+
+    if (singleUseElements.has(child.tagName)) {
+      out[key] = value;
+    } else if (Array.isArray(out[key])) {
+      (out[key] as unknown[]).push(value);
+    } else {
+      out[key] = [value];
+    }
+  }
+
+  for (const name in attributes) {
+    const value = attributes[name];
+    out[xmltvAttributeTranslations.get(name) ?? name] = value ? convertAttribute(name, value) : value;
+  }
+
+  return out;
+}
 
 /**
- * Convert an XmltvDom tree to a plain object
+ * Converts an XmltvDom tree to an `Xmltv` object
  *
- * @param children The XmltvDom tree to convert
+ * @param dom The XmltvDom tree to convert
  */
-type Out = Record<string, any>;
-export function toObject(
-  children: any[],
-  parent: XmltvDomNode = { tagName: 'tv', attributes: {}, children: [] },
-): Out | boolean | string | Xmltv {
-  let out: Out = {};
-  if (!children.length) {
-    return out;
+export function toObject(dom: XmltvDom): Xmltv {
+  for (let i = 0; i < dom.length; i++) {
+    const node = dom[i];
+    if (typeof node !== 'string' && node.tagName === 'tv') {
+      return convertElement(node) as Xmltv;
+    }
   }
 
-  if (children.length === 1 && typeof children[0] === 'string' && (children[0] === 'yes' || children[0] === 'no')) {
-    return children[0] === 'yes';
-  }
-
-  if (children.length === 1 && typeof children[0] === 'string' && typeof parent !== 'string') {
-    if (Object.keys(parent.attributes).length) {
-      return {
-        _value: children[0],
-      };
-    }
-    return children[0];
-  }
-
-  // map each object
-
-  for (let i = 0, n = children.length; i < n; i++) {
-    let child = children[i];
-
-    if (typeof parent !== 'string' && parent.tagName === 'actor' && typeof child === 'string') {
-      out._value = child;
-    }
-
-    if (typeof child !== 'object') {
-      continue;
-    }
-
-    if (child.tagName.charCodeAt(0) === questionMarkCC) continue;
-
-    if (child.tagName === 'new') {
-      out[child.tagName] = true;
-      continue;
-    }
-
-    if (child.tagName === 'tv') {
-      out = {};
-    }
-
-    const translatedName = xmltvTagTranslations.get(child.tagName) || child.tagName;
-
-    if (!out[translatedName] && singleUseElements.indexOf(child.tagName) === -1) {
-      out[translatedName] = [];
-    }
-
-    let kids: any = toObject(child.children || [], child);
-
-    if (Object.keys(child.attributes).length) {
-      if (!Array.isArray(kids)) {
-        if (child.attributes.size) {
-          child.attributes.size = Number(child.attributes.size);
-        }
-
-        if (translatedName === 'programmes') {
-          if (child.attributes.stop) {
-            child.attributes.stop = xmltvTimestampToUtcDate(child.attributes.stop);
-          }
-
-          if (child.attributes['pdc-start']) {
-            child.attributes['pdc-start'] = xmltvTimestampToUtcDate(child.attributes['pdc-start']);
-          }
-
-          if (child.attributes['vps-start']) {
-            child.attributes['vps-start'] = xmltvTimestampToUtcDate(child.attributes['vps-start']);
-          }
-        } else if (translatedName === 'icon') {
-          if (child.attributes.width) {
-            child.attributes.width = Number(child.attributes.width);
-          }
-
-          if (child.attributes.height) {
-            child.attributes.height = Number(child.attributes.height);
-          }
-        } else if (child.attributes.units) {
-          kids._value = Number(kids._value);
-        } else if (child.attributes.guest) {
-          child.attributes.guest = child.attributes.guest === 'yes';
-        }
-
-        if (child.attributes.date) {
-          child.attributes.date = xmltvTimestampToUtcDate(child.attributes.date);
-        }
-
-        if (child.attributes.start) {
-          child.attributes.start = xmltvTimestampToUtcDate(child.attributes.start);
-        }
-
-        const translatedAttributes = Object.keys(child.attributes).reduce(
-          (acc: Record<string, string>, key: string) => {
-            acc[xmltvAttributeTranslations.get(key as XmltvAttributes) || key] = child.attributes[key];
-            return acc;
-          },
-          {},
-        );
-
-        Object.assign(kids, translatedAttributes);
-      }
-    }
-
-    if (translatedName === 'subtitles') {
-      if (typeof kids.language === 'string') {
-        kids.language = { _value: kids.language };
-      }
-      out[translatedName].push(kids);
-      continue;
-    }
-
-    if (translatedName === 'tv') {
-      out = kids;
-      continue;
-    }
-
-    if (translatedName === 'date') {
-      out[translatedName] = xmltvTimestampToUtcDate(kids);
-      continue;
-    }
-
-    if (typeof kids === 'string' && elementsAsScalar.indexOf(child.tagName) === -1) {
-      kids = {
-        _value: kids,
-      };
-    }
-
-    if (Array.isArray(out[translatedName])) {
-      out[translatedName].push(kids);
-      continue;
-    }
-
-    out[translatedName] = kids;
-  }
-
-  return out as Xmltv;
+  return {};
 }
