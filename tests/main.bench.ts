@@ -4,9 +4,14 @@ import epgParser from 'epg-parser';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import { test } from 'vitest';
 import xmltv from 'xmltv';
-import { parser, parseXmltv, writeXmltv } from '../src/main.ts';
 import type { XmltvAttributes, XmltvTags } from '../src/xmltvTagsAttributes.ts';
 import { xmltvAttributeTranslations, xmltvTagTranslations } from '../src/xmltvTranslations.ts';
+
+// Benchmark the built bundle, which is what users install. Vitest rewrites imports
+// between source files into getter calls, and that makes the source measure slower
+// than the bundle. The path is a variable so TypeScript does not need dist to exist.
+const bundlePath = new URL('../dist/xmltv.js', import.meta.url).href;
+const { parser, parseXmltv, writeXmltv }: typeof import('../src/main.ts') = await import(bundlePath);
 
 const files = ['example.xml'];
 const file = files[0];

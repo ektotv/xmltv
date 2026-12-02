@@ -48,7 +48,7 @@
     "test": "vitest",
     "coverage": "vitest run --coverage",
     "test:ci": "vitest --run --coverage.enabled --coverage.reporter='text-summary'",
-    "benchmark": "vitest bench",
+    "benchmark": "pnpm run build && vitest bench",
     "benny": "node ./benchmark/benchmark.ts",
     "nanobench": "node ./benchmark/nanobench.ts",
     "self": "node ./benchmark/self-bench.ts",
