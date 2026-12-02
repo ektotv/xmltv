@@ -1,7 +1,7 @@
-#!/usr/bin/env -S ts-node --esm
+#!/usr/bin/env node
 import { ArgumentParser } from 'argparse';
-import { writeXmltv } from '../src/main.js';
-import type { Xmltv } from '../src/types.js';
+import { writeXmltv } from '../src/main.ts';
+import type { Xmltv } from '../src/types.ts';
 
 /**
  * Generate a xmltv file with the given number of channels and programmes

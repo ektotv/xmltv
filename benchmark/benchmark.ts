@@ -1,14 +1,14 @@
-#!/usr/bin/env -S ts-node --esm
+#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { add, complete, cycle, save, suite } from 'benny';
 import epgParser from 'epg-parser';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import xmltv from 'xmltv';
-import { parseXmltv, writeXmltv } from '../src/main.js';
-import type { XmltvAttributes, XmltvTags } from '../src/xmltvTagsAttributes.js';
-import { xmltvAttributeTranslations, xmltvTagTranslations } from '../src/xmltvTranslations.js';
-import { files } from '../tests/fixtures/files.js';
+import { parseXmltv, writeXmltv } from '../src/main.ts';
+import type { XmltvAttributes, XmltvTags } from '../src/xmltvTagsAttributes.ts';
+import { xmltvAttributeTranslations, xmltvTagTranslations } from '../src/xmltvTranslations.ts';
+import { files } from '../tests/fixtures/files.ts';
 
 // These options bring fast-xml-parser to feature parity with @iptv/xmltv
 const fxpParser = new XMLParser({

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { objectToDom, parseXmltv, writeXmltv } from '../src/main';
+import { objectToDom, parseXmltv, writeXmltv } from '../src/main.ts';
 
 
 const fileAsString = fs.readFileSync(`./tests/fixtures/example.xml`, {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dateToXmltvUtcTimestamp, xmltvTimestampToUtcDate } from '../src/utils';
+import { dateToXmltvUtcTimestamp, xmltvTimestampToUtcDate } from '../src/utils.ts';
 
 describe('dateToXmltvUtcTimestamp', () => {
   test('should return a valid xmltv UTC timestamp', () => {

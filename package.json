@@ -49,38 +49,37 @@
     "coverage": "vitest run --coverage",
     "test:ci": "vitest --run --coverage.enabled --coverage.reporter='text-summary'",
     "benchmark": "vitest bench",
-    "benny": "ts-node --esm ./benchmark/benchmark.ts",
-    "nanobench": "ts-node --esm ./benchmark/nanobench.ts",
-    "self": "ts-node --esm ./benchmark/self-bench.ts",
+    "benny": "node ./benchmark/benchmark.ts",
+    "nanobench": "node ./benchmark/nanobench.ts",
+    "self": "node ./benchmark/self-bench.ts",
     "changeset": "changeset",
     "prerelease": "pnpm run build && pnpm run test:ci",
     "release": "changeset publish",
     "prettier": "prettier --write ."
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^0.4.8",
-    "@changesets/cli": "^2.26.2",
-    "@trivago/prettier-plugin-sort-imports": "^4.3.0",
-    "@types/argparse": "^2.0.14",
-    "@types/node": "^20.10.0",
-    "@vitest/coverage-v8": "^0.34.6",
-    "argparse": "^2.0.1",
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
+    "@microsoft/api-extractor": "^7.60.2",
+    "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+    "@types/argparse": "^2.0.17",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "argparse": "^3.0.4",
     "benny": "^3.7.1",
-    "epg-parser": "^0.2.1",
-    "fast-xml-parser": "^4.3.2",
+    "epg-parser": "^0.5.0",
+    "fast-xml-parser": "^5.12.1",
     "nanobench": "^3.0.0",
-    "prettier": "^3.1.0",
-    "typescript": "^5.3.2",
-    "vite": "^5.0.2",
-    "vite-plugin-dts": "^3.6.3",
-    "vitest": "^0.34.6",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "unplugin-dts": "^1.1.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "xmltv": "^0.3.0"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/ektotv/xmltv.git"
   },
-  "volta": {
-    "node": "20.3.1"
-  }
+  "packageManager": "pnpm@12.25.1"
 }

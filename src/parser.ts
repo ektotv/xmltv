@@ -1,5 +1,5 @@
-import { XmltvDom } from './types';
-import { dateToXmltvUtcTimestamp, xmltvTimestampToUtcDate } from './utils.js';
+import type { XmltvDom } from './types.ts';
+import { dateToXmltvUtcTimestamp, xmltvTimestampToUtcDate } from './utils.ts';
 
 /**
  * The MIT License (MIT)

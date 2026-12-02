@@ -1,13 +1,13 @@
 /// <reference types="vitest" />
 import { copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import dts from 'unplugin-dts/vite';
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
 export default defineConfig({
   build: {
     lib: {
-      entry: resolve(__dirname, 'src/main.ts'),
+      entry: resolve(import.meta.dirname, 'src/main.ts'),
       name: 'xmltv',
       fileName: 'xmltv',
     },
@@ -21,8 +21,8 @@ export default defineConfig({
         // package.json exports field.
         copyFileSync('dist/index.d.ts', 'dist/index.d.cts');
       },
-      rollupTypes: true,
-      insertTypesEntry: true,
+      include: ['src'],
+      bundleTypes: true,
     }),
   ],
   test: {},

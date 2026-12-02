@@ -1,7 +1,7 @@
-import type { Xmltv, XmltvDomNode } from './types';
-import { xmltvTimestampToUtcDate } from './utils.js';
-import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.js';
-import { xmltvAttributeTranslations, xmltvTagTranslations } from './xmltvTranslations.js';
+import type { Xmltv, XmltvDomNode } from './types.ts';
+import { xmltvTimestampToUtcDate } from './utils.ts';
+import type { XmltvAttributes, XmltvTags } from './xmltvTagsAttributes.ts';
+import { xmltvAttributeTranslations, xmltvTagTranslations } from './xmltvTranslations.ts';
 
 const questionMarkCC = '?'.charCodeAt(0);
 

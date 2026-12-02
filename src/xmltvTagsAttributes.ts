@@ -80,4 +80,4 @@ const xmltvAttributes = [
 type XmltvTags = (typeof xmltvTags)[number];
 type XmltvAttributes = (typeof xmltvAttributes)[number];
 
-export { xmltvTags, xmltvAttributes, XmltvTags, XmltvAttributes };
+export { xmltvTags, xmltvAttributes, type XmltvTags, type XmltvAttributes };

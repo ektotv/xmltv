@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import epgParser from 'epg-parser';
 import bench from 'nanobench';
-import { parseXmltv } from '../src/main.js';
-import { files } from '../tests/fixtures/files.js';
+import { parseXmltv } from '../src/main.ts';
+import { files } from '../tests/fixtures/files.ts';
 
 // import xmltv from "xmltv";
 
