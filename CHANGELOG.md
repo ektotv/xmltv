@@ -1,5 +1,16 @@
 # Changelog
 
+## Release (2026-12-02)
+
+* @iptv/xmltv 1.0.2 (patch)
+
+#### :house: Internal
+* `@iptv/xmltv`
+  * [#15](https://github.com/ektotv/xmltv/pull/15) Upgrade tooling and replace changesets with release-plan ([@evoactivity](https://github.com/evoactivity))
+
+#### Committers: 1
+- Liam ([@evoactivity](https://github.com/evoactivity))
+
 ## 1.0.1
 
 ### Patch Changes
