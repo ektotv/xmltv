@@ -26,7 +26,7 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (3.2 kB gzipped for the ES module)
+- Lightweight (2.8 kB gzipped for the ES module)
 - One dependency, the [Eksml](https://github.com/evoactivity/eksml) XML parser
 - ESM and CommonJS support
 - Supports Node and the browser
@@ -231,9 +231,11 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       channel: "channel_one",
       clumpidx: "0/1",
-      country: {
-        _value: "US",
-      },
+      country: [
+        {
+          _value: "US",
+        },
+      ],
       credits: {
         actor: [
           {
@@ -566,27 +568,27 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
     <tr>
       <th></th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">274,856</td>
+      <td align="right">485,188</td>
     </tr>
     <tr>
       <th>🟢</th>
       <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">354,228</td>
+      <td align="right">758,226</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">61,935</td>
+      <td align="right">98,411</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">epg-parser</th>
-      <td align="right">25,750</td>
+      <td align="right">26,008</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">xmltv</th>
-      <td align="right">3,747</td>
+      <td align="right">8,373</td>
     </tr>
 </tbody>
 </table>
@@ -605,12 +607,12 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">679,466</td>
+      <td align="right">973,860</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">217,029</td>
+      <td align="right">185,602</td>
     </tr>
   </tbody>
 </table>
@@ -646,29 +648,29 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">~5 μs</td>
-      <td align="right">~158 μs</td>
-      <td align="right">~16 ms</td>
-      <td align="right">~194 ms</td>
-      <td align="right">~632 ms</td>
-      <td align="right">~1.23 s</td>
-      <td align="right">~2.95 s</td>
+      <td align="right">~4 μs</td>
+      <td align="right">~151 μs</td>
+      <td align="right">~11 ms</td>
+      <td align="right">~167 ms</td>
+      <td align="right">~417 ms</td>
+      <td align="right">~923 ms</td>
+      <td align="right">~1.74 s</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
       <th align="left">epg-parser</th>
-      <td align="right">~47 μs</td>
-      <td align="right">~2.15 ms</td>
-      <td align="right">~185 ms</td>
-      <td align="right">~2.03 s</td>
-      <td align="right">~5.28 s</td>
-      <td align="right">~12 s</td>
-      <td align="right">~30 s</td>
+      <td align="right">~15 μs</td>
+      <td align="right">~1.98 ms</td>
+      <td align="right">~183 ms</td>
+      <td align="right">~1.84 s</td>
+      <td align="right">~4.59 s</td>
+      <td align="right">~10 s</td>
+      <td align="right">~23 s</td>
     </tr>
   </tbody>
 </table>
 
-<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code> with <code>tests/main.bench.ts</code> pointed at <code>c1-p1.xml</code>. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
+<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code> with <code>tests/main.bench.ts</code> pointed at <code>c1-p1.xml</code>. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. Both use the built <code>dist/xmltv.js</code> on Node 26. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
 
 <p><sup>These benchmarks were run on a 2021 MacBook Pro M1 Max (10 cores) with 64 GB of RAM.</sup></p>
 

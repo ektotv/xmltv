@@ -17,7 +17,6 @@ const singleUseElements = new Set([
   'language',
   'orig-language',
   'length',
-  'country',
   'previously-shown',
   'premiere',
   'last-chance',
@@ -72,20 +71,22 @@ function convertElement(node: XmltvElement): unknown {
 
   if (tagName === 'new') return true;
 
+  // An empty <premiere/> or <last-chance/> is a flag with no explanation
+  if ((tagName === 'premiere' || tagName === 'last-chance') && !attributes && children.length === 0) return true;
+
   const out: Record<string, unknown> = {};
 
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
 
     if (typeof child === 'string') {
-      const text = child.trim();
-      if (!text || '_value' in out) continue;
+      if ('_value' in out) continue;
 
       if (!attributes && children.length === 1 && tagName in scalarElements) {
-        return scalarElements[tagName](text);
+        return scalarElements[tagName](child);
       }
 
-      out._value = tagName === 'length' ? Number(text) : text;
+      out._value = tagName === 'length' ? Number(child) : child;
       continue;
     }
 
@@ -105,6 +106,9 @@ function convertElement(node: XmltvElement): unknown {
     const value = attributes[name];
     out[xmltvAttributeTranslations.get(name) ?? name] = value ? convertAttribute(name, value) : value;
   }
+
+  // The DTD gives <episode-num> a default system
+  if (tagName === 'episode-num' && out.system === undefined) out.system = 'onscreen';
 
   return out;
 }

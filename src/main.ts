@@ -1,5 +1,5 @@
+import { parse } from '@eksml/xml/parser';
 import { objectToDom } from './objectToDom.ts';
-import { parser, parseRaw } from './parser.ts';
 import { toObject } from './toObject.ts';
 import type {
   Xmltv,
@@ -34,6 +34,23 @@ type WriteXmltvOptions = {
   fromDom: boolean;
 };
 
+const parseOptions = {
+  // Decode entities such as &amp; in text and attribute values
+  entities: true,
+  // Trim text and drop the whitespace between elements
+  trimWhitespace: true,
+};
+
+/**
+ * Parses an XMLTV string into a DOM tree.
+ *
+ * The tree is the one Eksml produces. Elements without attributes have
+ * `attributes: null`, and the doctype is a node named `!DOCTYPE`.
+ */
+function parser(xmltvString: string): XmltvDom {
+  return parse(xmltvString, parseOptions);
+}
+
 /**
  * parseXmltv
  *
@@ -48,11 +65,9 @@ function parseXmltv(xmltvString: string, options: ParseXmltvOptions & { asDom: f
 function parseXmltv(xmltvString: string): Xmltv;
 
 function parseXmltv(xmltvString: string, options: ParseXmltvOptions = { asDom: false }): Xmltv | XmltvDom {
-  if (options.asDom) {
-    return parser(xmltvString);
-  }
+  const dom = parser(xmltvString);
 
-  return toObject(parseRaw(xmltvString));
+  return options.asDom ? dom : toObject(dom);
 }
 
 /**

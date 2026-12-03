@@ -5,6 +5,9 @@ import { xmltvAttributeTranslationsReversed, xmltvTagTranslationsReversed } from
 
 const attributeNames = new Set<string>(xmltvAttributes);
 
+// Elements that can be set to `true` or `false`. `false` writes nothing.
+const flagElements = new Set(['new', 'premiere', 'lastChance']);
+
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
@@ -14,10 +17,11 @@ function toText(value: unknown): string {
 
 function toNode(tagName: string, value: unknown): XmltvDomNode {
   const attributes: Record<string, string> = {};
+  let hasAttributes = false;
   const children: XmltvDomNode[] = [];
 
-  if (tagName === 'new') {
-    // <new /> is always empty
+  if (tagName === 'new' || (value === true && (tagName === 'premiere' || tagName === 'last-chance'))) {
+    // <new/> is always empty, and so is a <premiere/> or <last-chance/> set to `true`
   } else if (typeof value !== 'object' || value === null || value instanceof Date) {
     children.push(toText(value));
   } else {
@@ -25,7 +29,7 @@ function toNode(tagName: string, value: unknown): XmltvDomNode {
 
     for (const key in object) {
       const child = object[key];
-      if (child === undefined || child === null || (key === 'new' && !child)) continue;
+      if (child === undefined || child === null || (flagElements.has(key) && !child)) continue;
 
       if (key === '_value') {
         children.push(toText(child));
@@ -51,13 +55,21 @@ function toNode(tagName: string, value: unknown): XmltvDomNode {
         (child instanceof Date || (typeof child !== 'object' && attributeNames.has(attributeName)))
       ) {
         attributes[attributeName] = toText(child);
+        hasAttributes = true;
       } else {
         children.push(toNode(childTagName, child));
       }
     }
   }
 
-  return { tagName, attributes, children };
+  // The DTD gives <episode-num> a default system
+  if (tagName === 'episode-num' && attributes.system === undefined) {
+    attributes.system = 'onscreen';
+    hasAttributes = true;
+  }
+
+  // Elements without attributes have `attributes: null`, the same as a parsed tree
+  return { tagName, attributes: hasAttributes ? attributes : null, children };
 }
 
 /**

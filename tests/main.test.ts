@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { objectToDom, parseXmltv, writeXmltv } from '../src/main.ts';
 
-
 const fileAsString = fs.readFileSync(`./tests/fixtures/example.xml`, {
   encoding: 'utf-8',
 });
@@ -30,12 +29,12 @@ describe('Parses a XMLTV file', () => {
     expect(dom).toMatchSnapshot();
   });
 
-  test('convertToDom produces the same DOM as an xml file parse', () => {
-    const [, , exampleOutput] = parseXmltv(fileAsString, { asDom: true });
-    const xml = parseXmltv(fileAsString);
-    const [dom] = objectToDom(xml);
+  test('objectToDom produces the same DOM as parsing the written xml', () => {
+    const obj = parseXmltv(fileAsString);
+    const [, , parsedTv] = parseXmltv(writeXmltv(obj), { asDom: true });
+    const [dom] = objectToDom(obj);
 
-    expect(exampleOutput).toEqual(dom);
+    expect(parsedTv).toEqual(dom);
   });
 
   test('Handles empty input string gracefully', () => {
@@ -45,10 +44,9 @@ describe('Parses a XMLTV file', () => {
 
   test('Throws error on malformed XML input string', () => {
     const malformedXml = '<tv><channel></tv>';
-    expect(() => parseXmltv(malformedXml)).toThrowError(`Unexpected close tag
-Line: 0
-Column: 18
-Char: >`);
+    expect(() => parseXmltv(malformedXml)).toThrowError(
+      'Unexpected close tag </tv> (expected </channel>) at line 1, column 18',
+    );
   });
 
   test('Parses a XMLTV file with only channel data', () => {

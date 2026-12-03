@@ -65,6 +65,7 @@
     "benny": "^3.7.1",
     "epg-parser": "^0.5.0",
     "fast-xml-parser": "^5.12.1",
+    "libxml2-wasm": "^0.7.2",
     "nanobench": "^3.0.0",
     "prettier": "^3.10.1",
     "release-plan": "^0.20.1",
@@ -80,6 +81,6 @@
   },
   "packageManager": "pnpm@12.25.1",
   "dependencies": {
-    "@eksml/xml": "^0.4.0"
+    "@eksml/xml": "^0.4.1"
   }
 }
