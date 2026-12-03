@@ -6,7 +6,7 @@
 
 # @iptv/xmltv
 
-An extremely fast XMLTV parser and generator for Node and the browser. <br>Lightweight, dependency-free, and easy to use.
+An extremely fast XMLTV parser and generator for Node and the browser. <br>Lightweight and easy to use.
 
 ---
 
@@ -26,8 +26,8 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (3.74 kB gzipped)
-- No dependencies
+- Lightweight (2.8 kB gzipped for the ES module)
+- One dependency, the [Eksml](https://github.com/evoactivity/eksml) XML parser
 - ESM and CommonJS support
 - Supports Node and the browser
 - Types that define an Xmltv interface, which implements the [XMLTV DTD](https://github.com/XMLTV/xmltv/blob/master/xmltv.dtd) as closely as possible
@@ -231,9 +231,11 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       channel: "channel_one",
       clumpidx: "0/1",
-      country: {
-        _value: "US",
-      },
+      country: [
+        {
+          _value: "US",
+        },
+      ],
       credits: {
         actor: [
           {
@@ -544,7 +546,7 @@ const programmes = parsed
 
 This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than other popular XMLTV libraries, including [epg-parser](https://www.npmjs.com/package/epg-parser) and [xmltv](https://www.npmjs.com/package/xmltv). It also beats [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser).
 
-The speed of this library is down to the implementation of the XML DOM tree parser [tXml](https://www.npmjs.com/package/txml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
+XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on the parsing approach of [tXml](https://www.npmjs.com/package/txml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
 
 ### Benchmarks
 
@@ -566,27 +568,27 @@ The speed of this library is down to the implementation of the XML DOM tree pars
     <tr>
       <th></th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">1,094,286</td>
+      <td align="right">485,188</td>
     </tr>
     <tr>
       <th>🟢</th>
       <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">1,246,439</td>
+      <td align="right">758,226</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">426,947</td>
+      <td align="right">98,411</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">epg-parser</th>
-      <td align="right">96,468</td>
+      <td align="right">26,008</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">xmltv</th>
-      <td align="right">14,750</td>
+      <td align="right">8,373</td>
     </tr>
 </tbody>
 </table>
@@ -605,12 +607,12 @@ The speed of this library is down to the implementation of the XML DOM tree pars
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">2,920,103</td>
+      <td align="right">973,860</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">1,257,938</td>
+      <td align="right">185,602</td>
     </tr>
   </tbody>
 </table>
@@ -646,29 +648,29 @@ The speed of this library is down to the implementation of the XML DOM tree pars
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">~60 μs</td>
-      <td align="right">~1.24 ms</td>
-      <td align="right">~39 ms</td>
-      <td align="right">~342 ms</td>
-      <td align="right">~980 ms</td>
-      <td align="right">~2.15 s</td>
-      <td align="right">~5.37 s</td>
+      <td align="right">~4 μs</td>
+      <td align="right">~151 μs</td>
+      <td align="right">~11 ms</td>
+      <td align="right">~167 ms</td>
+      <td align="right">~417 ms</td>
+      <td align="right">~923 ms</td>
+      <td align="right">~1.74 s</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
       <th align="left">epg-parser</th>
-      <td align="right">~362 μs</td>
-      <td align="right">~9.83 ms</td>
-      <td align="right">~256 ms</td>
-      <td align="right">~2.25 s</td>
-      <td align="right">~6.26 s</td>
-      <td align="right">~13 s</td>
-      <td align="right">~28 s</td>
+      <td align="right">~15 μs</td>
+      <td align="right">~1.98 ms</td>
+      <td align="right">~183 ms</td>
+      <td align="right">~1.84 s</td>
+      <td align="right">~4.59 s</td>
+      <td align="right">~10 s</td>
+      <td align="right">~23 s</td>
     </tr>
   </tbody>
 </table>
 
-<p><sup>I used nanobench to get the above times. Nanobench doesn't support the xmltv's event based architecture, so is not included in file parsing timings.</sup></p>
+<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code> with <code>tests/main.bench.ts</code> pointed at <code>c1-p1.xml</code>. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. Both use the built <code>dist/xmltv.js</code> on Node 26. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
 
 <p><sup>These benchmarks were run on a 2021 MacBook Pro M1 Max (10 cores) with 64 GB of RAM.</sup></p>
 
@@ -692,7 +694,7 @@ A command line program that can be piped around to convert files from one format
 
 ### Generic XML Parsing
 
-This library is designed to parse and generate XMLTV files only. It is not designed to be a generic XML parser or generator. If you need to parse generic XML files, you should use the excellent [tXml](https://github.com/TobiasNickel/txml) library instead.
+This library is designed to parse and generate XMLTV files only. It is not designed to be a generic XML parser or generator. If you need to parse generic XML files, you should use [Eksml](https://github.com/evoactivity/eksml) or [tXml](https://github.com/TobiasNickel/txml) instead.
 
 ### Altering the Shape of the Data
 
@@ -721,4 +723,4 @@ This project uses [release-plan](https://github.com/embroider-build/release-plan
 
 This library is licensed under the [MIT License](https://github.com/ektotv/xmltv/LICENSE.md) and is free to use in both open source and commercial projects.
 
-The parser is based on the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel).
+XML parsing is done by [Eksml](https://github.com/evoactivity/eksml), which is based on the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel).

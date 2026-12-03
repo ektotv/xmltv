@@ -184,6 +184,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@eksml/xml':
+        specifier: ^0.4.1
+        version: 0.4.1
     devDependencies:
       '@microsoft/api-extractor':
         specifier: ^7.60.2
@@ -212,6 +216,9 @@ importers:
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
+      libxml2-wasm:
+        specifier: ^0.7.2
+        version: 0.7.2
       nanobench:
         specifier: ^3.0.0
         version: 3.0.0
@@ -294,6 +301,9 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@eksml/xml@0.4.1':
+    resolution: {integrity: sha512-8rlecCklWcPragIbMySGRjDH2dFlN2wx4gs2aUXYrLajeHBdfFPx9ARXXF2OjGyKWDZrPZRrwm48fxl05/olRg==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -917,6 +927,10 @@ packages:
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
 
+  entities@8.1.0:
+    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}
+    engines: {node: '>=20.19.0'}
+
   epg-parser@0.5.0:
     resolution: {integrity: sha512-NK9vSev/KkCVcKilJd35PmB9tP4+tN45dhcsSxHagVoUTINh8KLZ1yvgtoPDVYr0IaSPJXIIIZWcu1JPjS5HMw==}
 
@@ -1194,6 +1208,10 @@ packages:
 
   latest-version@9.0.0:
     resolution: {integrity: sha512-7W0vV3rqv5tokqkBAFV1LbR7HPOWzXQDpDgEuib/aJ1jsZZx6x3c2mBI+TJhJzOhkGeaLbCKEHXEXLfirtG2JA==}
+    engines: {node: '>=18'}
+
+  libxml2-wasm@0.7.2:
+    resolution: {integrity: sha512-Ek8Fdb8fIl6mBCvrMGImkOP02aDpANwus0PV827v4gobV9jnoYEHNoPTwWokt71egUBl+sng53fjZ5y2PexLqQ==}
     engines: {node: '>=18'}
 
   lightningcss-android-arm64@1.33.0:
@@ -2041,6 +2059,10 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
+  '@eksml/xml@0.4.1':
+    dependencies:
+      entities: 8.1.0
+
   '@gar/promise-retry@1.0.3': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
@@ -2644,6 +2666,8 @@ snapshots:
 
   emoji-regex@8.0.0: {}
 
+  entities@8.1.0: {}
+
   epg-parser@0.5.0:
     dependencies:
       dayjs: 1.11.23
@@ -2905,6 +2929,8 @@ snapshots:
   latest-version@9.0.0:
     dependencies:
       package-json: 10.0.1
+
+  libxml2-wasm@0.7.2: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true

@@ -1,62 +1,42 @@
+import { write } from '@eksml/xml/writer';
 import type { XmltvDom, XmltvDomNode } from './types.ts';
 
+const writeOptions = {
+  selfClosingTags: ['new', 'icon', 'previously-shown'],
+  // Encode characters such as & and < in text and attribute values
+  entities: true,
+};
+
+const defaultDeclaration: XmltvDomNode = {
+  tagName: '?xml',
+  attributes: { version: '1.0', encoding: 'UTF-8' },
+  children: [],
+};
+
+// Eksml stores each doctype token as an attribute name with no value
+const defaultDoctype: XmltvDomNode = {
+  tagName: '!DOCTYPE',
+  attributes: { 'tv': null, 'SYSTEM': null, 'xmltv.dtd': null },
+  children: [],
+};
+
+/**
+ * Writes a DOM tree to an XMLTV string
+ *
+ * The XML declaration and the doctype are added when the tree does not have them.
+ */
 export function writer(xmltvDom: XmltvDom): string {
-  let out = '';
-  function writeChildren(node: XmltvDom) {
-    if (node)
-      for (var i = 0; i < node.length; i++) {
-        if (typeof node[i] === 'string') {
-          if ((node[i] as string).includes('!DOCTYPE')) {
-            out += '<' + (node[i] as string).trim() + '>';
-            continue;
-          }
-          out += (node[i] as string).trim();
-        } else {
-          writeNode(node[i]);
-        }
-      }
-  }
-  function writeNode(node: XmltvDomNode) {
-    if (typeof node === 'string') return;
-    out += '<' + node.tagName;
-    for (const attr in node.attributes) {
-      if (typeof node.attributes[attr] === 'string' && node.attributes[attr].indexOf('"') === -1) {
-        out += ' ' + attr + '="' + node.attributes[attr].trim() + '"';
-      } else if (typeof node.attributes[attr] === 'boolean') {
-        out += ' ' + attr + '="' + (node.attributes[attr] ? 'yes' : 'no') + '"';
-      } else {
-        out += ' ' + attr + "='" + node.attributes[attr] + "'";
-      }
-    }
+  let declaration = defaultDeclaration;
+  let doctype = defaultDoctype;
+  const body: XmltvDom = [];
 
-    if (['new', 'icon', 'previously-shown'].indexOf(node.tagName) >= 0) {
-      out += '/>';
-      return;
-    }
+  for (let i = 0; i < xmltvDom.length; i++) {
+    const node = xmltvDom[i];
 
-    if (node.tagName === '?xml') {
-      out += '?>';
-      return;
-    }
-    out += '>';
-    if (typeof node.children === 'boolean') {
-      out += node.children ? 'yes' : 'no';
-      return;
-    }
-    writeChildren(node.children);
-    out += '</' + node.tagName + '>';
+    if (typeof node !== 'string' && node.tagName === '?xml') declaration = node;
+    else if (typeof node !== 'string' && node.tagName === '!DOCTYPE') doctype = node;
+    else body.push(node);
   }
 
-  writeChildren(xmltvDom);
-
-  let header = '';
-
-  if (out.indexOf('?xml') === -1) {
-    header += '<?xml version="1.0" encoding="UTF-8"?>';
-  }
-  if (out.indexOf('!DOCTYPE') === -1) {
-    header += '<!DOCTYPE tv SYSTEM "xmltv.dtd">';
-  }
-
-  return header + out;
+  return write([declaration, doctype, ...body], writeOptions);
 }

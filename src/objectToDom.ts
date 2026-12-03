@@ -1,125 +1,83 @@
-import type { XmltvDomNode } from './types.ts';
+import type { Xmltv, XmltvDom, XmltvDomNode } from './types.ts';
 import { dateToXmltvUtcTimestamp } from './utils.ts';
-import { type XmltvAttributes, xmltvAttributes } from './xmltvTagsAttributes.ts';
+import { xmltvAttributes } from './xmltvTagsAttributes.ts';
 import { xmltvAttributeTranslationsReversed, xmltvTagTranslationsReversed } from './xmltvTranslations.ts';
 
-/**
- * Converts an XMLTV object to a DOM tree
- *
- * @param obj The XMLTV object to convert to a DOM tree
- * @param key The current key to loop over
- * @param isArrayChild Controls if the return is an array or not
- * @returns The DOM tree
- */
-export function objectToDom(obj: any, key = 'tv', isArrayChild = false): any {
-  if (Array.isArray(obj)) {
-    return obj.map((item) => objectToDom(item, key, true));
-  }
+const attributeNames = new Set<string>(xmltvAttributes);
 
-  if (typeof obj === 'number') {
-    return obj.toString();
-  }
+// Elements that can be set to `true` or `false`. `false` writes nothing.
+const flagElements = new Set(['new', 'premiere', 'lastChance']);
 
-  if (typeof obj === 'string') {
-    return obj;
-  }
+function toText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (value instanceof Date) return dateToXmltvUtcTimestamp(value);
+  return String(value);
+}
 
-  if (obj instanceof Date && key !== 'date') {
-    return dateToXmltvUtcTimestamp(obj);
-  }
+function toNode(tagName: string, value: unknown): XmltvDomNode {
+  const attributes: Record<string, string> = {};
+  let hasAttributes = false;
+  const children: XmltvDomNode[] = [];
 
-  if (typeof obj === 'boolean' && key !== 'new') {
-    return obj ? 'yes' : 'no';
-  }
+  if (tagName === 'new' || (value === true && (tagName === 'premiere' || tagName === 'last-chance'))) {
+    // <new/> is always empty, and so is a <premiere/> or <last-chance/> set to `true`
+  } else if (typeof value !== 'object' || value === null || value instanceof Date) {
+    children.push(toText(value));
+  } else {
+    const object = value as Record<string, unknown>;
 
-  const translatedTagName = xmltvTagTranslationsReversed.get(key) || key;
+    for (const key in object) {
+      const child = object[key];
+      if (child === undefined || child === null || (flagElements.has(key) && !child)) continue;
 
-  const DomNode: XmltvDomNode = {
-    tagName: translatedTagName,
-    attributes: {},
-    children: [],
-  };
-
-  for (let childKey in obj) {
-    const translatedAttributeName = xmltvAttributeTranslationsReversed.get(childKey) || childKey;
-
-    if (obj[childKey].tagName === 'new') {
-      obj[translatedTagName].children = [];
-      continue;
-    }
-
-    if (
-      (xmltvAttributes.indexOf(translatedAttributeName as XmltvAttributes) >= 0 && typeof obj[childKey] !== 'object') ||
-      obj[childKey] instanceof Date
-    ) {
-      if (DomNode.tagName === 'credits' && childKey === 'guest') {
-        continue;
-      }
-      if (DomNode.tagName === 'programme' && childKey === 'channel') {
-        DomNode.attributes[translatedAttributeName] = obj[childKey];
+      if (key === '_value') {
+        children.push(toText(child));
         continue;
       }
 
-      if (DomNode.tagName === 'tv' && childKey === 'date') {
-        DomNode.attributes[translatedAttributeName] = dateToXmltvUtcTimestamp(obj[childKey]);
-        continue;
-      }
+      const childTagName = xmltvTagTranslationsReversed.get(key) ?? key;
 
-      if (DomNode.tagName === 'programme' && childKey === 'date') {
-        DomNode.children.push({
-          tagName: translatedAttributeName,
-          attributes: {},
-          children: [dateToXmltvUtcTimestamp(obj[childKey])],
-        });
-        continue;
-      }
-
-      const childJsType = typeof obj[childKey];
-
-      if (childJsType === 'number') {
-        DomNode.attributes[translatedAttributeName] = obj[childKey].toString();
-        continue;
-      }
-
-      if (childJsType === 'boolean') {
-        DomNode.attributes[translatedAttributeName] = obj[childKey] ? 'yes' : 'no';
-        continue;
-      }
-
-      if (childJsType === 'object' && !Array.isArray(obj[childKey])) {
-        if (obj[childKey] instanceof Date) {
-          obj[childKey] = dateToXmltvUtcTimestamp(obj[childKey]);
-          DomNode.attributes[translatedAttributeName] = obj[childKey];
-          continue;
+      if (Array.isArray(child)) {
+        for (let i = 0; i < child.length; i++) {
+          children.push(toNode(childTagName, child[i]));
         }
-
-        const normalizedAttrs = Object.keys(obj[childKey]).map((key) => {
-          obj[childKey][key] = obj[childKey][key].toString();
-        });
-
-        DomNode.attributes[translatedAttributeName] = normalizedAttrs;
         continue;
       }
-      DomNode.attributes[translatedAttributeName] = obj[childKey];
-    } else {
-      const childNode = objectToDom(obj[childKey], childKey);
-      if (Array.isArray(childNode)) {
-        for (let i = 0, x = childNode.length; i < x; i++) {
-          DomNode.children.push(childNode[i]);
-        }
+
+      const attributeName = xmltvAttributeTranslationsReversed.get(key) ?? key;
+
+      // `date` and `guest` are attributes on some elements and child elements on others.
+      const isChildElement = (tagName === 'programme' && key === 'date') || (tagName === 'credits' && key === 'guest');
+
+      if (
+        !isChildElement &&
+        (child instanceof Date || (typeof child !== 'object' && attributeNames.has(attributeName)))
+      ) {
+        attributes[attributeName] = toText(child);
+        hasAttributes = true;
       } else {
-        if (childKey !== '_value') {
-          DomNode.children.push({
-            tagName: translatedAttributeName,
-            attributes: {},
-            children: [childNode],
-          });
-          continue;
-        }
-        DomNode.children.push(childNode);
+        children.push(toNode(childTagName, child));
       }
     }
   }
 
-  return isArrayChild ? DomNode : [DomNode];
+  // The DTD gives <episode-num> a default system
+  if (tagName === 'episode-num' && attributes.system === undefined) {
+    attributes.system = 'onscreen';
+    hasAttributes = true;
+  }
+
+  // Elements without attributes have `attributes: null`, the same as a parsed tree
+  return { tagName, attributes: hasAttributes ? attributes : null, children };
+}
+
+/**
+ * Converts an `Xmltv` object to a DOM tree
+ *
+ * @param xmltv The `Xmltv` object to convert
+ * @returns The DOM tree, which holds a single `<tv>` node
+ */
+export function objectToDom(xmltv: Xmltv): XmltvDom {
+  return [toNode('tv', xmltv)];
 }

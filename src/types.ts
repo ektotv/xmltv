@@ -772,16 +772,16 @@ export type XmltvProgramme = {
   url?: XmltvUrl[];
 
   /**
-   * Country of the program
+   * Countries where the program was made or one of the countries in a joint production
    *
    * @example
    * ```typescript
    * {
-   *   country: 'US'
+   *   country: [{ _value: 'US' }, { _value: 'GB' }]
    * }
    * ```
    */
-  country?: XmltvCountry;
+  country?: XmltvCountry[];
 
   /**
    * Episode number for the program in either "onscreen" or "xmltv_ns" format
@@ -1146,7 +1146,7 @@ export type Xmltv = {
 export type XmltvDomNode =
   | {
       tagName: string;
-      attributes: Record<string, any>;
+      attributes: Record<string, string | null> | null;
       children: Array<XmltvDomNode | string>;
     }
   | string;
