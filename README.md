@@ -544,7 +544,7 @@ const programmes = parsed
 
 ## ⚡ Performance
 
-This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than other popular XMLTV libraries, including [epg-parser](https://www.npmjs.com/package/epg-parser) and [xmltv](https://www.npmjs.com/package/xmltv). It also beats [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser).
+This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). [epg-tools](https://www.npmjs.com/package/epg-tools) is currently faster at parsing into objects, and at writing large files.
 
 XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on the parsing approach of [tXml](https://www.npmjs.com/package/txml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
 
@@ -554,46 +554,7 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   <img src="ludicrous.gif" />
 </picture>
 
-#### Parsing XMLTV file (c1-p1.xml)
-
-<table>
-  <thead>
-    <tr>
-        <th align="left"></th>
-        <th align="left">Library</th>
-        <th align="left">Ops/sec</th>
-      </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">485,188</td>
-    </tr>
-    <tr>
-      <th>🟢</th>
-      <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">758,226</td>
-    </tr>
-    <tr>
-      <th></th>
-      <th align="left">fast-xml-parser</th>
-      <td align="right">98,411</td>
-    </tr>
-    <tr>
-      <th>🔴</th>
-      <th align="left">epg-parser</th>
-      <td align="right">26,008</td>
-    </tr>
-    <tr>
-      <th></th>
-      <th align="left">xmltv</th>
-      <td align="right">8,373</td>
-    </tr>
-</tbody>
-</table>
-
-#### Writing XMLTV file (c1-p1.xml)
+#### Parsing a small XMLTV file (example.xml, 5 KiB)
 
 <table>
   <thead>
@@ -605,14 +566,146 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </thead>
   <tbody>
     <tr>
-      <th align="left">🟢</th>
+      <th></th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">973,860</td>
+      <td align="right">28,911</td>
     </tr>
     <tr>
-      <th align="left">🔴</th>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv (DOM only)</th>
+      <td align="right">46,075</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">42,799</td>
+    </tr>
+    <tr>
+      <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">185,602</td>
+      <td align="right">6,677</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-parser</th>
+      <td align="right">3,766</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">xmltv</th>
+      <td align="right">3,362</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Parsing a large XMLTV file (dense guide, 2,358 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th></th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">37.1</td>
+    </tr>
+    <tr>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv (DOM only)</th>
+      <td align="right">62.6</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">59.4</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">9.9</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">epg-parser</th>
+      <td align="right">4.3</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">xmltv</th>
+      <td align="right">5.2</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Writing a small XMLTV file (example.xml, 5 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th></th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">41,642</td>
+    </tr>
+    <tr>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv (from DOM)</th>
+      <td align="right">90,523</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">60,623</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">11,860</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Writing a large XMLTV file (dense guide, 2,358 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th></th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">46.9</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">@iptv/xmltv (from DOM)</th>
+      <td align="right">73.2</td>
+    </tr>
+    <tr>
+      <th>🟢</th>
+      <th align="left">epg-tools</th>
+      <td align="right">102.8</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">18.3</td>
     </tr>
   </tbody>
 </table>
@@ -670,7 +763,7 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </tbody>
 </table>
 
-<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code> with <code>tests/main.bench.ts</code> pointed at <code>c1-p1.xml</code>. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. Both use the built <code>dist/xmltv.js</code> on Node 26. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
+<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code>. The dense guide is generated by <code>tests/fixtures/denseGuide.ts</code> and has 20 channels and 1,440 programmes, where every programme uses most of the elements in the DTD. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. Both use the built <code>dist/xmltv.js</code> on Node 26. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
 
 <p><sup>These benchmarks were run on a 2021 MacBook Pro M1 Max (10 cores) with 64 GB of RAM.</sup></p>
 

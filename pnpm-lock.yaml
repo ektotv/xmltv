@@ -213,6 +213,9 @@ importers:
       epg-parser:
         specifier: ^0.5.0
         version: 0.5.0
+      epg-tools:
+        specifier: 0.9.0
+        version: 0.9.0
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
@@ -934,6 +937,16 @@ packages:
   epg-parser@0.5.0:
     resolution: {integrity: sha512-NK9vSev/KkCVcKilJd35PmB9tP4+tN45dhcsSxHagVoUTINh8KLZ1yvgtoPDVYr0IaSPJXIIIZWcu1JPjS5HMw==}
 
+  epg-tools@0.9.0:
+    resolution: {integrity: sha512-Yo2l+ESN0sba3nFzBd8NT+iUt84b9FYvlC1dQjrXwQMCWJSXfZtqD4S0mbaf2HgU8qP0SIvdRXtbj6/GrFQP1Q==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      undici: '>=6.19'
+    peerDependenciesMeta:
+      undici:
+        optional: true
+
   es-errors@1.3.0:
     resolution: {integrity: sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==}
     engines: {node: '>= 0.4'}
@@ -1206,6 +1219,10 @@ packages:
     resolution: {integrity: sha512-9zy9lkjac+TR1c2tG+mkNSVlyOpInnWdSMiue4F+kq8TwJSgv6o8jhLRg8Ho6SnZ9wOYUq/yozts9qQCfk7bIw==}
     engines: {node: '>=18'}
 
+  ky@2.2.0:
+    resolution: {integrity: sha512-4+B63kyZt+Y8snQiUGydK1vgY9xYQJZEh9K/nIAIEts+gYJzy1EiAw3BbK8xpWRuWUpN70SNCMjqRGTm75xxIA==}
+    engines: {node: '>=22'}
+
   latest-version@9.0.0:
     resolution: {integrity: sha512-7W0vV3rqv5tokqkBAFV1LbR7HPOWzXQDpDgEuib/aJ1jsZZx6x3c2mBI+TJhJzOhkGeaLbCKEHXEXLfirtG2JA==}
     engines: {node: '>=18'}
@@ -1461,6 +1478,10 @@ packages:
   p-map@7.1.1:
     resolution: {integrity: sha512-6Lh3jQPLthYujSrlw6ccWXBGZTkoTCz27Hd92g79LH/kjAbgoEu0t442cCCNbegPSJsA0lwDX8z0bcKtkpA32g==}
     engines: {node: '>=18'}
+
+  p-queue@10.0.0:
+    resolution: {integrity: sha512-P2wrCri3bhGLPo3kX7qYVXbo/5GvaVATU0DpO24CbeT53Y4z35t8JUWku04ERpXHUYB5rPMi3TkWE3fmJgx5rA==}
+    engines: {node: '>=22'}
 
   package-json@10.0.1:
     resolution: {integrity: sha512-ua1L4OgXSBdsu1FPb7F3tYH0F48a6kxvod4pLUlGY9COeJAJQNX/sNH2IiEmsxw7lqYiAwrdHMjz1FctOsyDQg==}
@@ -2674,6 +2695,11 @@ snapshots:
       lodash.groupby: 4.6.0
       xml-js: 1.6.11
 
+  epg-tools@0.9.0:
+    dependencies:
+      ky: 2.2.0
+      p-queue: 10.0.0
+
   es-errors@1.3.0: {}
 
   es-module-lexer@2.3.2: {}
@@ -2926,6 +2952,8 @@ snapshots:
 
   ky@1.14.3: {}
 
+  ky@2.2.0: {}
+
   latest-version@9.0.0:
     dependencies:
       package-json: 10.0.1
@@ -3169,6 +3197,8 @@ snapshots:
       aggregate-error: 3.1.0
 
   p-map@7.1.1: {}
+
+  p-queue@10.0.0: {}
 
   package-json@10.0.1:
     dependencies:

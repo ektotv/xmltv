@@ -3,6 +3,7 @@ import { DtdValidator, XmlDocument, XmlDtd } from 'libxml2-wasm';
 import { describe, expect, test } from 'vitest';
 import { parseXmltv, writeXmltv } from '../src/main.ts';
 import type { Xmltv } from '../src/types.ts';
+import { makeDenseGuide } from './fixtures/denseGuide.ts';
 
 const read = (file: string) => fs.readFileSync(`./tests/fixtures/${file}`, { encoding: 'utf-8' });
 
@@ -41,6 +42,14 @@ describe('XMLTV DTD', () => {
     const dom = parseXmltv(read('example.xml'), { asDom: true });
 
     expect(dtdError(writeXmltv(dom, { fromDom: true }))).toBeNull();
+  });
+
+  test('the dense guide used by the benchmarks follows the DTD and reads back unchanged', () => {
+    const guide = makeDenseGuide(2, 1, 24);
+    const xml = writeXmltv(guide);
+
+    expect(dtdError(xml)).toBeNull();
+    expect(parseXmltv(xml)).toEqual(guide);
   });
 
   test('an object built by hand in DTD order follows the DTD when written', () => {
