@@ -26,7 +26,7 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (12 kB gzipped, or 3 kB for an application that only writes)
+- Lightweight (14 kB gzipped, or 5 kB for an application that only writes)
 - No dependencies
 - ESM and CommonJS support
 - Supports Node and the browser
@@ -565,9 +565,9 @@ Throw from `onInvalid` to stop the write. With `invalidBatch: 1` this stops at t
 
 ## ⚡ Performance
 
-This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). Against [epg-tools](https://www.npmjs.com/package/epg-tools) it parses about three times faster. It writes a small file faster, and it writes a large file slower.
+This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). Against [epg-tools](https://www.npmjs.com/package/epg-tools) it parses about three times faster and writes two to three times faster.
 
-The parser reads the XML once and builds the `Xmltv` object as it goes, without building a tree of generic XML nodes first. It has a reader for the usual way each element is written, and a general reader for everything else. The writer has a function for each kind of element. The scanning approach comes from [tXml](https://www.npmjs.com/package/txml) and [Eksml](https://github.com/evoactivity/eksml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
+The parser reads the XML once and builds the `Xmltv` object as it goes, without building a tree of generic XML nodes first. It has a reader for the usual way each element is written, and a general reader for everything else. The writer has a function for each kind of element, and it reuses the markup that repeats from one programme to the next. The scanning approach comes from [tXml](https://www.npmjs.com/package/txml) and [Eksml](https://github.com/evoactivity/eksml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
 
 ### Benchmarks
 
@@ -667,17 +667,17 @@ The parser reads the XML once and builds the `Xmltv` object as it goes, without 
     <tr>
       <th>🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">99,932</td>
+      <td align="right">192,603</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">epg-tools</th>
-      <td align="right">60,906</td>
+      <td align="right">60,512</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">11,949</td>
+      <td align="right">11,745</td>
     </tr>
   </tbody>
 </table>
@@ -695,18 +695,18 @@ The parser reads the XML once and builds the `Xmltv` object as it goes, without 
   <tbody>
     <tr>
       <th>🟢</th>
-      <th align="left">epg-tools</th>
-      <td align="right">83.9</td>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">168.6</td>
     </tr>
     <tr>
       <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">64.3</td>
+      <th align="left">epg-tools</th>
+      <td align="right">70.2</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">14.9</td>
+      <td align="right">14.2</td>
     </tr>
   </tbody>
 </table>

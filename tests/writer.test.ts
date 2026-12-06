@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 import { parseXmltv, writeXmltv } from '../src/main.ts';
 import type { XmltvWriteProblem } from '../src/main.ts';
-import type { Xmltv } from '../src/types.ts';
+import type { Xmltv, XmltvProgramme } from '../src/types.ts';
+import { dateToXmltvUtcTimestamp } from '../src/utils.ts';
+import { makeDenseGuide } from './fixtures/denseGuide.ts';
 
 const example = fs.readFileSync(`./tests/fixtures/example.xml`, { encoding: 'utf-8' });
 const header = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE tv SYSTEM "xmltv.dtd">';
@@ -455,5 +457,216 @@ describe('Skipping channels and programmes that cannot be written', () => {
   test('a write that stopped does not affect the next one', () => {
     expect(() => writeXmltv({ channels: 'none' } as never)).toThrow(TypeError);
     expect(writeXmltv(guide([]))).toContain('<tv><channel id="a"><display-name>A</display-name></channel></tv>');
+  });
+});
+
+describe('Timestamps', () => {
+  test.each([
+    '2022-03-31T18:00:00.000Z',
+    '2022-03-31T18:07:59.999Z',
+    '2024-02-29T23:59:59.000Z',
+    '2024-03-01T00:00:00.000Z',
+    '1970-01-01T00:00:00.000Z',
+    '1969-12-31T23:59:59.999Z',
+    '1900-01-01T00:00:01.000Z',
+    '0999-06-15T12:30:45.000Z',
+    '9999-12-31T23:59:59.999Z',
+    '+010000-01-01T00:00:00.000Z',
+    '+275760-09-13T00:00:00.000Z',
+    '-000001-01-01T00:00:00.000Z',
+  ])('%s is written the same in an attribute and in <date> as dateToXmltvUtcTimestamp writes it', (iso) => {
+    const date = new Date(iso);
+    const timestamp = dateToXmltvUtcTimestamp(date);
+    const xml = writeXmltv({
+      date,
+      programmes: [
+        { start: date, stop: date, channel: 'a', title: [{ _value: 'T' }], date, previouslyShown: { start: date } },
+      ],
+    });
+
+    expect(xml).toEqual(
+      `${header}<tv date="${timestamp}"><programme start="${timestamp}" stop="${timestamp}" channel="a">` +
+        `<title>T</title><date>${timestamp}</date><previously-shown start="${timestamp}"/></programme></tv>`,
+    );
+  });
+
+  test('many days in one guide are each written with their own date', () => {
+    const programmes: XmltvProgramme[] = [];
+    for (let day = 0; day < 200; day++) {
+      programmes.push({ start: new Date(Date.UTC(2020, 0, 1 + day, 6, 30)), channel: 'a', title: [{ _value: 'T' }] });
+    }
+    const xml = writeXmltv({ programmes });
+
+    expect(parseXmltv(xml).programmes?.map((programme) => programme.start)).toEqual(
+      programmes.map((programme) => programme.start),
+    );
+  });
+});
+
+describe('Markup that repeats', () => {
+  test('is written the same each time, whatever was written between', () => {
+    const langs = ['en', 'fr', 'de', 'es', 'it', 'pt', 'en', 'a"b', 'a"b', 'en', 'fr'];
+    const xml = writeXmltv({
+      programmes: langs.map((lang) => ({
+        start,
+        channel: 'a',
+        title: [
+          { _value: 'T', lang },
+          { _value: 'U', lang },
+        ],
+      })),
+    });
+
+    expect(xml).toEqual(
+      `${header}<tv>` +
+        langs
+          .map((lang) => {
+            const escaped = lang.replace('"', '&quot;');
+            return (
+              `<programme start="20220331180000 +0000" channel="a"><title lang="${escaped}">T</title>` +
+              `<title lang="${escaped}">U</title></programme>`
+            );
+          })
+          .join('') +
+        '</tv>',
+    );
+  });
+
+  test('elements and attributes that are not in the DTD are written the same each time', () => {
+    const names = Array.from({ length: 700 }, (_, index) => `x-${index % 300}`);
+    const xml = writeXmltv({
+      programmes: names.map((name) => ({
+        start,
+        channel: 'a',
+        extraAttributes: { [name]: 'a<b', id: '1' },
+        title: [{ _value: 'T', extraAttributes: { [name]: '2' } }],
+        extra: [
+          { name },
+          { name, attributes: { [name]: '"' } },
+          { name, _value: 'a&b', children: [{ name: 'part', attributes: { n: '1' }, _value: 'c' }] },
+        ],
+      })),
+    });
+
+    expect(xml).toEqual(
+      `${header}<tv>` +
+        names
+          .map(
+            (name) =>
+              `<programme start="20220331180000 +0000" channel="a" ${name}="a&lt;b" id="1">` +
+              `<title ${name}="2">T</title><${name}/><${name} ${name}="&quot;"/>` +
+              `<${name}>a&amp;b<part n="1">c</part></${name}></programme>`,
+          )
+          .join('') +
+        '</tv>',
+    );
+  });
+
+  test('a number and a string with the same digits are both written', () => {
+    const image = (size: unknown) => ({ _value: 'a.jpg', size }) as never;
+    const xml = writeXmltv({
+      programmes: [3, '3', 3, 2, '2', 3].map((size) => ({
+        start,
+        channel: 'a',
+        title: [{ _value: 'T' }],
+        icon: [{ src: 's', width: size as never }],
+        image: [image(size)],
+      })),
+    });
+
+    expect(xml.split('<image size="3">').length - 1).toBe(4);
+    expect(xml.split('<image size="2">').length - 1).toBe(2);
+    expect(xml.split('<icon src="s" width="3"/>').length - 1).toBe(4);
+  });
+
+  test('an element with extra attributes does not change how the next one is written', () => {
+    const title = { _value: 'T', lang: 'en' };
+    const xml = writeXmltv({
+      programmes: [
+        { start, channel: 'a', title: [title] },
+        { start, channel: 'a', title: [{ ...title, extraAttributes: { x: '1' } }] },
+        { start, channel: 'a', title: [title] },
+      ],
+    });
+    const plain = '<programme start="20220331180000 +0000" channel="a"><title lang="en">T</title></programme>';
+
+    expect(xml).toEqual(`${header}<tv>${plain}${plain.replace('lang="en"', 'lang="en" x="1"')}${plain}</tv>`);
+    expect(
+      writeXmltv(
+        { programmes: [{ start, channel: 'a', title: [{ ...title, extraAttributes: { x: '1' } }] }] },
+        { extensions: false },
+      ),
+    ).toEqual(`${header}<tv>${plain}</tv>`);
+  });
+
+  test('a value of the wrong type is reported every time it is written', () => {
+    const bad = { start, channel: 'a', title: [{ _value: 'T' }], image: [{ _value: 'a.jpg', size: {} }] } as never;
+    const good = { start, channel: 'a', title: [{ _value: 'T' }], image: [{ _value: 'a.jpg', size: 3 }] } as never;
+    const calls: XmltvWriteProblem[][] = [];
+    const xml = writeXmltv({ programmes: [bad, good, bad, good] }, { onInvalid: (problems) => calls.push(problems) });
+
+    expect(calls[0].map((problem) => problem.message)).toEqual([
+      'Skipped programmes[0]: size must be a string or a number, got object',
+      'Skipped programmes[2]: size must be a string or a number, got object',
+    ]);
+    expect(xml.split('<image size="3">a.jpg</image>').length - 1).toBe(2);
+  });
+});
+
+describe('A guide that is long enough to be written in chunks', () => {
+  // About 5.7 million characters
+  const large = makeDenseGuide(40, 3, 24);
+  const programmes = large.programmes ?? [];
+  const open = `${header}<tv>`;
+  const close = '</tv>';
+  // The text of some programmes, written as a guide that is too short to be written in chunks
+  const writeBody = (part: XmltvProgramme[]) => {
+    let body = '';
+    for (let from = 0; from < part.length; from += 500) {
+      body += writeXmltv({ programmes: part.slice(from, from + 500) }).slice(open.length, -close.length);
+    }
+    return body;
+  };
+
+  test('is the same as its parts written one after the other', () => {
+    const xml = writeXmltv(large);
+    const channels = writeXmltv({ ...large, programmes: [] });
+
+    expect(xml.length).toBeGreaterThan(5_000_000);
+    expect(xml === channels.slice(0, -close.length) + writeBody(programmes) + close).toBe(true);
+  });
+
+  test('leaves out an invalid programme wherever it is', () => {
+    const isBad = (index: number) => index % 97 === 0;
+    const damaged = programmes.map((programme, index) =>
+      isBad(index) ? { ...programme, title: 'T' as never } : programme,
+    );
+    const calls: XmltvWriteProblem[][] = [];
+    const xml = writeXmltv(
+      { programmes: damaged },
+      { invalidBatch: 10, onInvalid: (problems) => calls.push(problems) },
+    );
+
+    expect(xml === open + writeBody(programmes.filter((_, index) => !isBad(index))) + close).toBe(true);
+    expect(calls.flat().map((problem) => problem.index)).toEqual(programmes.map((_, index) => index).filter(isBad));
+  });
+
+  test('is not affected by onInvalid writing another long guide', () => {
+    const damaged = programmes.map((programme, index) =>
+      index === 2000 ? { ...programme, title: 'T' as never } : programme,
+    );
+    let inner = '';
+    const xml = writeXmltv(
+      { programmes: damaged },
+      {
+        invalidBatch: 1,
+        onInvalid: () => {
+          inner = writeXmltv({ programmes });
+        },
+      },
+    );
+
+    expect(inner === open + writeBody(programmes) + close).toBe(true);
+    expect(xml === open + writeBody(programmes.filter((_, index) => index !== 2000)) + close).toBe(true);
   });
 });

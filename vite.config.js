@@ -11,6 +11,13 @@ export default defineConfig({
       name: 'xmltv',
       fileName: 'xmltv',
     },
+    rolldownOptions: {
+      output: {
+        // Vite turns top-level const and let into var. V8 then stops treating them
+        // as constants, and code that uses them in a tight loop runs slower.
+        topLevelVar: false,
+      },
+    },
   },
   plugins: [
     dts({
