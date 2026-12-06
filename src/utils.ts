@@ -6,7 +6,9 @@ function digits(text: string, start: number, end: number) {
   let number = 0;
   for (let i = start; i < end; i++) {
     const digit = text.charCodeAt(i) - 48;
-    if (digit < 0 || digit > 9) return NaN;
+    if (digit < 0 || digit > 9) {
+      return NaN;
+    }
     number = number * 10 + digit;
   }
   return number;
@@ -34,65 +36,103 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
     );
 
     // A character that is not a digit makes the time NaN, and the general approach takes over.
-    if (time === time) return new Date(time);
-  }
-
-  timestamp = timestamp.replace(/[\s]/g, '');
-  let mainPart, timeZone;
-
-  const numberOnlyTimestamp = timestamp.replace(/\D+/g, '');
-
-  if (numberOnlyTimestamp.length <= 8) {
-    if (numberOnlyTimestamp.length === 8) {
-      const year = parseInt(numberOnlyTimestamp.slice(0, 4), 10);
-      const month = parseInt(numberOnlyTimestamp.slice(4, 6), 10) - 1 || 0;
-      const day = parseInt(numberOnlyTimestamp.slice(6, 8), 10) || 1;
-
-      return new Date(Date.UTC(year, month, day));
-    }
-
-    if (numberOnlyTimestamp.length === 6) {
-      const year = parseInt(numberOnlyTimestamp.slice(0, 4), 10);
-      const month = parseInt(numberOnlyTimestamp.slice(4, 6), 10) - 1 || 0;
-
-      return new Date(Date.UTC(year, month));
-    }
-
-    if (numberOnlyTimestamp.length === 4) {
-      return new Date(numberOnlyTimestamp);
+    if (time === time) {
+      return new Date(time);
     }
   }
 
-  if (timestamp.endsWith('Z')) {
-    mainPart = timestamp.slice(0, -1);
-    timeZone = null; // No adjustment needed for UTC
-  } else {
-    mainPart = timestamp.slice(0, -5);
-    timeZone = timestamp.slice(-5);
+  return readLooseTimestamp(timestamp);
+}
+
+const PLUS = 43;
+const MINUS = 45;
+const FULL_STOP = 46;
+const DIGIT_0 = 48;
+const DIGIT_9 = 57;
+
+const isDigit = (code: number) => code >= DIGIT_0 && code <= DIGIT_9;
+
+/**
+ * Reads the minutes of a timezone written as `hhmm`, `hh:mm` or `hh`, which must run to
+ * the end of the text. Returns NaN when the text from `start` is anything else.
+ * `hh` is only allowed after a plus, because "1990-07" ends in a minus and two digits.
+ */
+function readOffsetMinutes(timestamp: string, start: number, allowHoursOnly: boolean): number {
+  const rest = timestamp.length - start;
+  if (rest === 2 && allowHoursOnly) {
+    return digits(timestamp, start, start + 2) * 60;
+  }
+  if (rest === 4) {
+    return digits(timestamp, start, start + 2) * 60 + digits(timestamp, start + 2, start + 4);
+  }
+  if (rest === 5 && timestamp.charCodeAt(start + 2) === 58) {
+    return digits(timestamp, start, start + 2) * 60 + digits(timestamp, start + 3, start + 5);
   }
 
-  const cleanTimestamp = mainPart.replace(/[-:Zz]/g, '');
+  return NaN;
+}
 
-  const year = parseInt(cleanTimestamp.slice(0, 4), 10);
-  const month = parseInt(cleanTimestamp.slice(4, 6), 10) - 1 || 0;
-  const day = parseInt(cleanTimestamp.slice(6, 8), 10) || 1;
-  const hours = parseInt(cleanTimestamp.slice(8, 10), 10) || 0;
-  const minutes = parseInt(cleanTimestamp.slice(10, 12), 10) || 0;
-  const seconds = parseInt(cleanTimestamp.slice(12, 14), 10) || 0;
+/**
+ * Reads every other way a timestamp is written. The DTD allows "YYYYMMDDhhmmss" to stop
+ * after the year, month, day, hour or minute, with or without a timezone, and real files
+ * also have ISO dates and stray spaces. The digits are read in order as year, month, day,
+ * hour, minute and second, and other characters between them are skipped. A missing
+ * timezone means UTC. So does a timezone name such as "BST", since names are ambiguous.
+ */
+function readLooseTimestamp(timestamp: string): Date {
+  // year, month, day, hour, minute, second
+  const fields = [0, 1, 1, 0, 0, 0];
+  let field = 0;
+  let digitsInField = 0;
+  let value = 0;
+  let offsetMinutes = 0;
 
-  const date = new Date(Date.UTC(year, month, day, hours, minutes, seconds));
+  for (let i = 0; i < timestamp.length; i++) {
+    const code = timestamp.charCodeAt(i);
 
-  if (timeZone) {
-    const offsetSign = timeZone.slice(0, 1);
-    const offsetHours = parseInt(timeZone.slice(1, 3), 10);
-    const offsetMinutes = parseInt(timeZone.slice(3, 5), 10);
-    const totalOffsetMinutes = offsetHours * 60 + offsetMinutes;
+    if (isDigit(code)) {
+      if (field > 5) {
+        continue;
+      }
+      value = value * 10 + (code - DIGIT_0);
+      digitsInField++;
 
-    if (offsetSign === '+') {
-      date.setUTCMinutes(date.getUTCMinutes() - totalOffsetMinutes);
-    } else if (offsetSign === '-') {
-      date.setUTCMinutes(date.getUTCMinutes() + totalOffsetMinutes);
+      // The year has four digits and every other field has two
+      if (digitsInField === (field === 0 ? 4 : 2)) {
+        fields[field++] = value;
+        digitsInField = 0;
+        value = 0;
+      }
+    } else if (code === FULL_STOP) {
+      // Skip a fraction of a second
+      while (isDigit(timestamp.charCodeAt(i + 1))) {
+        i++;
+      }
+    } else if (code === PLUS || code === MINUS) {
+      const minutes = readOffsetMinutes(timestamp, i + 1, code === PLUS);
+
+      // A minus that is not followed by a timezone separates the parts of an ISO date
+      if (minutes === minutes) {
+        offsetMinutes = code === PLUS ? minutes : -minutes;
+        break;
+      }
     }
+  }
+
+  // Without a whole year there is no date
+  if (field === 0) {
+    return new Date(NaN);
+  }
+
+  const [year, month, day, hours, minutes, seconds] = fields;
+  // Date.UTC reads a year below 100 as 19xx. A year 400 later has the same calendar.
+  const shift = year < 100 ? 400 : 0;
+  const date = new Date(
+    Date.UTC(year + shift, (month === 0 ? 1 : month) - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds),
+  );
+
+  if (shift !== 0) {
+    date.setUTCFullYear(date.getUTCFullYear() - shift);
   }
 
   return date;

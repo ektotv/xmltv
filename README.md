@@ -26,8 +26,8 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (2.8 kB gzipped for the ES module)
-- One dependency, the [Eksml](https://github.com/evoactivity/eksml) XML parser
+- Lightweight (11 kB gzipped)
+- No dependencies
 - ESM and CommonJS support
 - Supports Node and the browser
 - Types that define an Xmltv interface, which implements the [XMLTV DTD](https://github.com/XMLTV/xmltv/blob/master/xmltv.dtd) as closely as possible
@@ -499,54 +499,75 @@ const xml = writeXmltv(xmltvObject);
 console.log(xml); // <tv>...</tv>
 ```
 
-Or from a XMLTV DOM tree:
+Elements are always written in the order the XMLTV DTD requires, whatever order the keys of your object are in.
+
+### Content that is not in the XMLTV DTD
+
+Many guides add their own attributes and elements, such as a channel number in `<lcn>`. These are kept when parsing and written back when writing:
+
+- Attributes the DTD does not have are stored in `extraAttributes` on the element they were found on.
+- Child elements the DTD does not have are stored in `extra`, in the order they appear.
 
 ```typescript
-const xml = writeXmltv(xmltvDom, { fromDom: true });
-console.log(xml); // <tv>...</tv>
+const guide = parseXmltv(
+  '<tv><channel id="one" uniqueID="u1"><display-name>One</display-name><lcn>5</lcn></channel></tv>',
+);
+
+console.log(guide.channels[0].extraAttributes); // { uniqueID: 'u1' }
+console.log(guide.channels[0].extra); // [{ name: 'lcn', _value: '5' }]
 ```
 
-If you want to go even faster you can parse the file into a DOM tree and then traverse it yourself:
+An extra element can have `attributes`, a text `_value` and `children`, which are extra elements too.
+
+`extra` is kept on `tv`, `channel`, `programme`, `credits`, the people in the credits, `video`, `audio`, `subtitles`, `rating` and `star-rating`. Unknown children of other elements are dropped.
+
+To write a file that only has what the DTD allows, turn extensions off:
 
 ```typescript
-const xml = '...'; // XMLTV file contents
-const parsed = parseXmltv(xml, { asDom: true });
-// or import { parser } from '@iptv/xmltv';
-// const parsed = parser(xml);
-
-// `parsed` is now a list of XmltvNode objects
-// which can be traversed using the `children` property
-// and attributes can be accessed using the `attributes` property
-// (see the XmltvNode interface for more details)
-
-// this is not the most efficient way to do this, but it's a good example
-const programmes = parsed
-  .find((node) => {
-    // find the <tv> tag
-    return node.tagName === 'tv';
-  })
-  .children.filter((node) => {
-    // filter it's children for <programme> tags
-    return node.tagName === 'programme';
-  })
-  .map((programme) => {
-    // return a Programme object for each <programme> tag
-    return {
-      title: programme.children.find((t) => t.tagName === 'title').children[0],
-      start: new Date(programme.attributes.start),
-      stop: new Date(programme.attributes.stop),
-      channel: programme.attributes.channel,
-    };
-  });
+const xml = writeXmltv(guide, { extensions: false });
 ```
+
+### Errors
+
+`parseXmltv` throws when a tag is closed by the wrong close tag, or when the file ends inside an element. The message has the line and column.
+
+```typescript
+parseXmltv('<tv><channel></tv>');
+// Error: Unexpected close tag </tv> (expected </channel>) at line 1, column 18
+```
+
+`writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.
+
+By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself.
+
+```typescript
+const xml = writeXmltv(guide, {
+  onInvalid: (problems) => {
+    console.log(problems);
+    // [{ section: 'programmes', index: 7, message: 'Skipped programmes[7]: title must be an array, got string' }]
+  },
+});
+```
+
+`invalidBatch` sets how many skipped items are collected before `onInvalid` is called.
+
+| `invalidBatch`       | When `onInvalid` is called                                      |
+| -------------------- | --------------------------------------------------------------- |
+| `Infinity` (default) | Once, after the last item, with every skipped item              |
+| A number above 1     | Each time that many items have been skipped, then with the rest |
+| 1 or less            | For each skipped item, as it happens                            |
+
+Throw from `onInvalid` to stop the write. With `invalidBatch: 1` this stops at the first invalid item.
+
+`writeXmltv` throws a `TypeError` when the problem is outside a channel or programme, for example when `programmes` is not an array.
 
 ---
 
 ## ⚡ Performance
 
-This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). [epg-tools](https://www.npmjs.com/package/epg-tools) is currently faster at parsing into objects, and at writing large files.
+This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). Against [epg-tools](https://www.npmjs.com/package/epg-tools) it parses about three times faster. It writes a small file faster, and it writes a large file slower.
 
-XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on the parsing approach of [tXml](https://www.npmjs.com/package/txml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
+The parser reads the XML once and builds the `Xmltv` object as it goes, without building a tree of generic XML nodes first. It has a reader for the usual way each element is written, and a general reader for everything else. The writer has a function for each kind of element. The scanning approach comes from [tXml](https://www.npmjs.com/package/txml) and [Eksml](https://github.com/evoactivity/eksml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
 
 ### Benchmarks
 
@@ -566,39 +587,34 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </thead>
   <tbody>
     <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">28,911</td>
-    </tr>
-    <tr>
       <th>🟢</th>
-      <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">46,075</td>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">134,574</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">epg-tools</th>
-      <td align="right">42,799</td>
+      <td align="right">43,114</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">6,677</td>
+      <td align="right">5,884</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">epg-parser</th>
-      <td align="right">3,766</td>
+      <td align="right">3,774</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">xmltv</th>
-      <td align="right">3,362</td>
+      <td align="right">3,366</td>
     </tr>
   </tbody>
 </table>
 
-#### Parsing a large XMLTV file (dense guide, 2,358 KiB)
+#### Parsing a large XMLTV file (dense guide, 2,778 KiB)
 
 <table>
   <thead>
@@ -610,34 +626,29 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </thead>
   <tbody>
     <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">37.1</td>
-    </tr>
-    <tr>
       <th>🟢</th>
-      <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">62.6</td>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">189.3</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">epg-tools</th>
-      <td align="right">59.4</td>
+      <td align="right">50.8</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">9.9</td>
-    </tr>
-    <tr>
-      <th>🔴</th>
-      <th align="left">epg-parser</th>
-      <td align="right">4.3</td>
+      <td align="right">7.8</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">xmltv</th>
-      <td align="right">5.2</td>
+      <td align="right">4.8</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">epg-parser</th>
+      <td align="right">3.9</td>
     </tr>
   </tbody>
 </table>
@@ -654,29 +665,24 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </thead>
   <tbody>
     <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">41,642</td>
-    </tr>
-    <tr>
       <th>🟢</th>
-      <th align="left">@iptv/xmltv (from DOM)</th>
-      <td align="right">90,523</td>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">99,932</td>
     </tr>
     <tr>
       <th></th>
       <th align="left">epg-tools</th>
-      <td align="right">60,623</td>
+      <td align="right">60,906</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">11,860</td>
+      <td align="right">11,949</td>
     </tr>
   </tbody>
 </table>
 
-#### Writing a large XMLTV file (dense guide, 2,358 KiB)
+#### Writing a large XMLTV file (dense guide, 2,778 KiB)
 
 <table>
   <thead>
@@ -688,24 +694,19 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
   </thead>
   <tbody>
     <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">46.9</td>
-    </tr>
-    <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv (from DOM)</th>
-      <td align="right">73.2</td>
-    </tr>
-    <tr>
       <th>🟢</th>
       <th align="left">epg-tools</th>
-      <td align="right">102.8</td>
+      <td align="right">83.9</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">64.3</td>
     </tr>
     <tr>
       <th>🔴</th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">18.3</td>
+      <td align="right">14.9</td>
     </tr>
   </tbody>
 </table>
@@ -741,13 +742,13 @@ XML is parsed by [Eksml](https://github.com/evoactivity/eksml), which builds on 
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">~4 μs</td>
-      <td align="right">~151 μs</td>
-      <td align="right">~11 ms</td>
-      <td align="right">~167 ms</td>
-      <td align="right">~417 ms</td>
-      <td align="right">~923 ms</td>
-      <td align="right">~1.74 s</td>
+      <td align="right">~1 μs</td>
+      <td align="right">~41 μs</td>
+      <td align="right">~3 ms</td>
+      <td align="right">~48 ms</td>
+      <td align="right">~126 ms</td>
+      <td align="right">~236 ms</td>
+      <td align="right">~475 ms</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
@@ -777,7 +778,7 @@ Even though it's fast and it won't block for long, this will block your main thr
 
 ### Streaming Support
 
-My initial intent writing this library was to build a streaming parser, however I found the approach of [tXml](https://github.com/TobiasNickel/txml) to be much faster than other methods I tried. There are some issues upstream I'd like to help fix before I can add streaming support but it is something I'd like to do.
+A streaming parser that reads a file in chunks and gives you one channel or programme at a time, so that a large guide never has to be held in memory. This is planned and not built yet.
 
 ### CLI Module
 
@@ -791,7 +792,7 @@ This library is designed to parse and generate XMLTV files only. It is not desig
 
 ### Altering the Shape of the Data
 
-The shape of the `Xmltv` type is designed to match the [XMLTV DTD](https://raw.githubusercontent.com/XMLTV/xmltv/master/xmltv.dtd) as closely as possible. If you need a different object you can traverse the DOM tree yourself and convert it to your desired shape.
+The shape of the `Xmltv` type is designed to match the [XMLTV DTD](https://raw.githubusercontent.com/XMLTV/xmltv/master/xmltv.dtd) as closely as possible. If you need a different object you can convert the `Xmltv` object to your desired shape.
 
 ---
 
@@ -816,4 +817,4 @@ This project uses [release-plan](https://github.com/embroider-build/release-plan
 
 This library is licensed under the [MIT License](https://github.com/ektotv/xmltv/LICENSE.md) and is free to use in both open source and commercial projects.
 
-XML parsing is done by [Eksml](https://github.com/evoactivity/eksml), which is based on the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel).
+The parser builds on the approach of [Eksml](https://github.com/evoactivity/eksml) and the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel). The XML entity decoder is copied from Eksml.

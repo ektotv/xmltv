@@ -1,4 +1,37 @@
 /**
+ * An element that is not in the XMLTV DTD, kept so that it can be written back.
+ *
+ * @example
+ * // <crid type="series">abc<part>1</part></crid>
+ * {
+ *   name: 'crid',
+ *   attributes: { type: 'series' },
+ *   _value: 'abc',
+ *   children: [{ name: 'part', _value: '1' }],
+ * }
+ */
+export type XmltvExtraElement = {
+  name: string;
+  attributes?: Record<string, string>;
+  _value?: string;
+  children?: XmltvExtraElement[];
+};
+
+/**
+ * Attributes on an element that are not in the XMLTV DTD
+ */
+export type XmltvExtraAttributes = {
+  extraAttributes?: Record<string, string>;
+};
+
+/**
+ * Attributes and child elements that are not in the XMLTV DTD
+ */
+export type XmltvExtras = XmltvExtraAttributes & {
+  extra?: XmltvExtraElement[];
+};
+
+/**
  * A representation of XMLTV data in TypeScript.
  *
  * @see http://wiki.xmltv.org/index.php/XmltvFormat
@@ -26,7 +59,7 @@
  * "3" is > 400px in its largest dimension
  * Multiple images of different sizes is permitted (e.g. small poster and large poster).
  */
-export type XmltvImage = {
+export type XmltvImage = XmltvExtraAttributes & {
   /**
    * Type of image
    */
@@ -68,7 +101,7 @@ export type XmltvImage = {
  * It could be 'person' (general portfolio picture of the person) or 'character'
  * (photo taken from the programme showing the actor in character).
  */
-export type XmltvCreditImage = XmltvImage & {
+export type XmltvCreditImage = Omit<XmltvImage, 'type'> & {
   /**
    * Type of image
    */
@@ -78,7 +111,7 @@ export type XmltvCreditImage = XmltvImage & {
 /**
  * A representation of a person in an XMLTV programme object.
  */
-export type XmltvPerson = {
+export type XmltvPerson = XmltvExtras & {
   /**
    * The name of the person.
    */
@@ -118,7 +151,7 @@ export type XmltvPerson = {
  *
  * URL can be, for example, a link to a webpage with more information about the actor, director, etc..
  */
-export type XmltvCredits = {
+export type XmltvCredits = XmltvExtras & {
   /**
    * The director(s) of the programme.
    */
@@ -173,7 +206,7 @@ export type XmltvCredits = {
 /**
  * A way to define multiple strings with different langs for the same value.
  */
-type XmltvStringWithLang = {
+type XmltvStringWithLang = XmltvExtraAttributes & {
   /**
    * The value of the string
    */
@@ -250,7 +283,7 @@ export type XmltvLastChance = XmltvStringWithLang;
  * can be used within the channel and programme elements to provide visual information
  * about the channel or programme being described.
  */
-export type XmltvIcon = {
+export type XmltvIcon = XmltvExtraAttributes & {
   /**
    * URL of the icon
    */
@@ -270,7 +303,7 @@ export type XmltvIcon = {
 /**
  * Object describing a URL, used in the programme and channel objects.
  */
-export type XmltvUrl = {
+export type XmltvUrl = XmltvExtraAttributes & {
   /**
    * Value of the URL
    */
@@ -285,7 +318,7 @@ export type XmltvUrl = {
 /**
  * Episode number
  */
-export type XmltvEpisodeNumber = {
+export type XmltvEpisodeNumber = XmltvExtraAttributes & {
   /**
    * The episode number as a standard SxxExx string.
    * This is the preferred way to specify the episode number.
@@ -301,7 +334,7 @@ export type XmltvEpisodeNumber = {
 /**
  * Object describing details of the programme's video
  */
-export type XmltvVideo = {
+export type XmltvVideo = XmltvExtras & {
   /**
    * Whether this programme has a picture (no, in the case of radio stations broadcast
    * on TV or 'Blue'). If this attribute is missing, it is assumed to be `true`.
@@ -327,7 +360,7 @@ export type XmltvVideo = {
 /**
  * The programme rating eg TV-MA, PG, etc.
  */
-export type XmltvRating = {
+export type XmltvRating = XmltvExtras & {
   /**
    * Value of the rating
    */
@@ -351,7 +384,7 @@ export type XmltvRating = {
  * `stereo`: Description of the stereo-ness of the sound.  Legal values
  * are currently `mono`,`stereo`,`dolby`,`dolby digital`,`bilingual` and `surround`.
  */
-export type XmltvAudio = {
+export type XmltvAudio = XmltvExtras & {
   /**
    * Whether this programme has any sound at all.
    */
@@ -372,7 +405,7 @@ export type XmltvAudio = {
  * - eg if a two hour film is cut to 110 minutes and then padded with 20 minutes of advertising,
  * length will be 110 minutes even though end time minus start time is 130 minutes.
  */
-export type XmltvLength = {
+export type XmltvLength = XmltvExtraAttributes & {
   /**
    * The length of the programme
    */
@@ -393,7 +426,7 @@ export type XmltvLength = {
  * You can have multiple subtitle streams to handle different langs.
  * lang for subtitles is specified in the same way as for programmes.
  */
-export type XmltvSubtitle = {
+export type XmltvSubtitle = XmltvExtras & {
   type?: 'teletext' | 'onscreen' | 'deaf-signed';
   language?: XmltvStringWithLang;
 };
@@ -405,7 +438,7 @@ export type XmltvSubtitle = {
  * Similarly you can omit the 'start' attribute if you don't know when the previous transmission
  * was (though you can of course give just the year, etc.).
  */
-export type XmltvPreviouslyShown = {
+export type XmltvPreviouslyShown = XmltvExtraAttributes & {
   start?: Date;
   channel?: string;
 };
@@ -414,7 +447,7 @@ export type XmltvPreviouslyShown = {
  * A review of the programme.
  * Either the text of the review, or a URL that links to it.
  */
-export type XmltvReview = {
+export type XmltvReview = XmltvExtraAttributes & {
   /**
    * The value of this element must be either the text of the review, or a URL that links to it.
    */
@@ -441,7 +474,7 @@ export type XmltvReview = {
   lang?: string;
 };
 
-export type XmltvStarRating = {
+export type XmltvStarRating = XmltvExtras & {
   /**
    * The value of this element should be 'N / M', for example one star out of a possible five stars would be '1 / 5'.
    */
@@ -461,7 +494,7 @@ export type XmltvStarRating = {
 /**
  * Object describing a programme
  */
-export type XmltvProgramme = {
+export type XmltvProgramme = XmltvExtras & {
   /**
    * The channel id for the program (see `XmltvChannel`)
    * This is a string that uniquely identifies the channel on which the programme is broadcast.
@@ -1050,7 +1083,7 @@ export type XmltvProgramme = {
 /**
  * The channel details
  */
-export type XmltvChannel = {
+export type XmltvChannel = XmltvExtras & {
   /**
    * The channel id
    *
@@ -1110,7 +1143,7 @@ export type XmltvChannel = {
   url?: XmltvUrl[];
 };
 
-export type Xmltv = {
+export type Xmltv = XmltvExtras & {
   channels?: XmltvChannel[];
   programmes?: XmltvProgramme[];
   date?: Date;
@@ -1120,39 +1153,3 @@ export type Xmltv = {
   sourceDataUrl?: string;
   generatorInfoUrl?: string;
 };
-
-/**
- * A single XMLTV DOM node
- *
- * @example
- * ```typescript
- * {
- *   tagName: 'programme',
- *   attributes: {
- *     start: '20210101000000 +0100',
- *     stop: '20210101010000 +0100',
- *     channel: 'channel-1'
- *   },
- *   children: [{
- *     tagName: 'title',
- *     attributes: {
- *       lang: 'en'
- *     },
- *     children: ['Programme title']
- *   }]
- * }
- * ```
- */
-export type XmltvDomNode =
-  | {
-      tagName: string;
-      attributes: Record<string, string | null> | null;
-      children: Array<XmltvDomNode | string>;
-    }
-  | string;
-
-/**
- * A collection of XMLTV DOM nodes to form a valid XMLTV document
- *
- */
-export type XmltvDom = XmltvDomNode[];

@@ -5,26 +5,25 @@ import { parseXmltvString, writeXmltvStream } from 'epg-tools/xmltv';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import { test } from 'vitest';
 import xmltv from 'xmltv';
-import type { XmltvAttributes, XmltvTags } from '../src/xmltvTagsAttributes.ts';
-import { xmltvAttributeTranslations, xmltvTagTranslations } from '../src/xmltvTranslations.ts';
 import { makeDenseGuide } from './fixtures/denseGuide.ts';
 
 // Benchmark the built bundle, which is what users install. Vitest rewrites imports
 // between source files into getter calls, and that makes the source measure slower
 // than the bundle. The path is a variable so TypeScript does not need dist to exist.
 const bundlePath = new URL('../dist/xmltv.js', import.meta.url).href;
-const { parser, parseXmltv, writeXmltv }: typeof import('../src/main.ts') = await import(bundlePath);
+const { parseXmltv, writeXmltv }: typeof import('../src/main.ts') = await import(bundlePath);
 
 // A small hand-written file, and a large generated guide of 20 channels with
 // 72 programmes each (1,440 in total), where every programme uses most of the DTD
 const documents = [
   { name: 'example.xml', xml: fs.readFileSync('./tests/fixtures/example.xml', { encoding: 'utf-8' }) },
-  { name: 'dense guide', xml: writeXmltv(makeDenseGuide(20, 3, 24)) },
+  // The writer returns a string made of many joined pieces. Going through a Buffer gives one
+  // flat string, which is what a parser gets when the XML comes from a file or the network.
+  { name: 'dense guide', xml: Buffer.from(writeXmltv(makeDenseGuide(20, 3, 24))).toString() },
 ];
 
-// Local references, so the benchmark does not pay for vitest's module export getters
-const tagTranslations = xmltvTagTranslations;
-const attributeTranslations = xmltvAttributeTranslations;
+// The same names @iptv/xmltv uses, eg `display-name` becomes `displayName`
+const camelCase = (name: string) => name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
 
 // these options bring it to feature parity with @iptv/xmltv
 const fxpParser = new XMLParser({
@@ -33,8 +32,8 @@ const fxpParser = new XMLParser({
   parseTagValue: true,
   preserveOrder: true,
   trimValues: true,
-  transformTagName: (tag) => tagTranslations.get(tag as XmltvTags) || tag,
-  transformAttributeName: (tag) => attributeTranslations.get(tag as XmltvAttributes) || tag,
+  transformTagName: camelCase,
+  transformAttributeName: camelCase,
 });
 
 // unable to transform tags and attributes with XMLBuilder
@@ -45,7 +44,6 @@ const fxpBuilder = new XMLBuilder({
 
 for (const { name, xml } of documents) {
   const size = `${(Buffer.byteLength(xml) / 1024).toFixed(0)} KiB`;
-  const preParsedDom = parser(xml);
   const preParsedObject = parseXmltv(xml);
   const fxpParsed = fxpParser.parse(xml);
   const epgToolsParsed = parseXmltvString(xml);
@@ -54,9 +52,6 @@ for (const { name, xml } of documents) {
     await bench.compare(
       bench('@iptv/xmltv writeXmltv', () => {
         writeXmltv(preParsedObject);
-      }),
-      bench('@iptv/xmltv writeXmltv (from DOM)', () => {
-        writeXmltv(preParsedDom, { fromDom: true });
       }),
       bench('epg-tools writeXmltvStream', async () => {
         let out = '';
@@ -75,9 +70,6 @@ for (const { name, xml } of documents) {
     await bench.compare(
       bench('@iptv/xmltv parseXmltv', () => {
         parseXmltv(xml);
-      }),
-      bench('@iptv/xmltv parser (DOM only)', () => {
-        parser(xml);
       }),
       bench('epg-tools parseXmltvString', () => {
         parseXmltvString(xml);

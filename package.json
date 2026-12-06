@@ -43,7 +43,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --mode umd",
+    "build": "vite build",
     "lint": "tsc",
     "test": "vitest",
     "coverage": "vitest run --coverage",
@@ -80,8 +80,5 @@
     "type": "git",
     "url": "https://github.com/ektotv/xmltv.git"
   },
-  "packageManager": "pnpm@12.25.1",
-  "dependencies": {
-    "@eksml/xml": "^0.4.1"
-  }
+  "packageManager": "pnpm@12.25.1"
 }

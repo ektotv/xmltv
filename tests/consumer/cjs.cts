@@ -3,9 +3,8 @@
 import xmltv = require('@iptv/xmltv');
 
 const parsed: xmltv.Xmltv = xmltv.parseXmltv('<tv></tv>');
-const dom = xmltv.parseXmltv('<tv></tv>', { asDom: true });
 
 const fromObject: string = xmltv.writeXmltv(parsed);
-const fromDom: string = xmltv.writeXmltv(dom, { fromDom: true });
+const withoutExtensions: string = xmltv.writeXmltv(parsed, { extensions: false });
 
-export = { fromDom, fromObject };
+export = { fromObject, withoutExtensions };

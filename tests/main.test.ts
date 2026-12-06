@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { objectToDom, parseXmltv, writeXmltv } from '../src/main.ts';
+import { parseXmltv, writeXmltv } from '../src/main.ts';
 
 const fileAsString = fs.readFileSync(`./tests/fixtures/example.xml`, {
   encoding: 'utf-8',
@@ -20,21 +20,6 @@ describe('Parses a XMLTV file', () => {
     const parsed = parseXmltv(fileAsString);
     const xml = writeXmltv(parsed);
     expect(xml).toMatchSnapshot();
-  });
-
-  test('it can convert an object into the dom structure', () => {
-    const obj = parseXmltv(fileAsString);
-    const dom = objectToDom(obj);
-
-    expect(dom).toMatchSnapshot();
-  });
-
-  test('objectToDom produces the same DOM as parsing the written xml', () => {
-    const obj = parseXmltv(fileAsString);
-    const [, , parsedTv] = parseXmltv(writeXmltv(obj), { asDom: true });
-    const [dom] = objectToDom(obj);
-
-    expect(parsedTv).toEqual(dom);
   });
 
   test('Handles empty input string gracefully', () => {

@@ -52,4 +52,82 @@ describe('xmltvTimestampToUtcDate', () => {
     const result = xmltvTimestampToUtcDate(timestamp);
     expect(result).toEqual(expected);
   });
+
+  test.each([
+    ['20220101123456 +0000', '2022-01-01T12:34:56Z'],
+    ['20220101003000 +0530', '2021-12-31T19:00:00Z'],
+    ['20221231233000 -0130', '2023-01-01T01:00:00Z'],
+    ['20240229000000 +0000', '2024-02-29T00:00:00Z'],
+  ])('reads the standard format %s', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test('reads a timestamp that is 20 characters long but not in the standard format', () => {
+    expect(xmltvTimestampToUtcDate('2022-01-01T00:00:00Z')).toEqual(new Date('2022-01-01T00:00:00Z'));
+  });
+
+  // The DTD lets a timestamp stop after the year, month, day, hour or minute
+  test.each([
+    ['1990', '1990-01-01T00:00:00Z'],
+    ['199007', '1990-07-01T00:00:00Z'],
+    ['19900715', '1990-07-15T00:00:00Z'],
+    ['1990071512', '1990-07-15T12:00:00Z'],
+    ['199007151230', '1990-07-15T12:30:00Z'],
+    ['19900715123045', '1990-07-15T12:30:45Z'],
+  ])('reads the shortened timestamp %s as UTC', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test.each([
+    ['1990 +0100', '1989-12-31T23:00:00Z'],
+    ['199007 +0200', '1990-06-30T22:00:00Z'],
+    ['19900715 -0800', '1990-07-15T08:00:00Z'],
+    ['1990071512 +0100', '1990-07-15T11:00:00Z'],
+    ['199007151230 -0530', '1990-07-15T18:00:00Z'],
+    ['19900715123045+0100', '1990-07-15T11:30:45Z'],
+    ['19900715123045  +0100', '1990-07-15T11:30:45Z'],
+    ['19900715123045 +01:00', '1990-07-15T11:30:45Z'],
+    ['19900715123045 +01', '1990-07-15T11:30:45Z'],
+  ])('applies the timezone of the shortened or unusual timestamp %s', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test.each([
+    ['19900715123045 UTC', '1990-07-15T12:30:45Z'],
+    ['19900715123045 GMT', '1990-07-15T12:30:45Z'],
+    ['19900715123045Z', '1990-07-15T12:30:45Z'],
+    ['19900715123045 BST', '1990-07-15T12:30:45Z'],
+    ['1990 EST', '1990-01-01T00:00:00Z'],
+  ])('reads the timezone name in %s as UTC', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test.each([
+    ['1990-07-15', '1990-07-15T00:00:00Z'],
+    ['1990-07', '1990-07-01T00:00:00Z'],
+    ['1990-07-15T12:30:45-04:00', '1990-07-15T16:30:45Z'],
+    ['1990-07-15T12:30:45.250+0100', '1990-07-15T11:30:45Z'],
+    [' 1990 ', '1990-01-01T00:00:00Z'],
+  ])('reads the ISO date or padded value %s', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test('ignores a field that is cut short and digits after the seconds', () => {
+    expect(xmltvTimestampToUtcDate('1990071512304')).toEqual(new Date('1990-07-15T12:30:00Z'));
+    expect(xmltvTimestampToUtcDate('199007151230451')).toEqual(new Date('1990-07-15T12:30:45Z'));
+  });
+
+  test('reads a month or day of 00 as the first', () => {
+    expect(xmltvTimestampToUtcDate('19900000')).toEqual(new Date('1990-01-01T00:00:00Z'));
+  });
+
+  test('reads a year below 100 as written', () => {
+    expect(xmltvTimestampToUtcDate('0000').toISOString()).toBe('0000-01-01T00:00:00.000Z');
+    expect(xmltvTimestampToUtcDate('00990229').toISOString()).toBe('0099-03-01T00:00:00.000Z');
+  });
+
+  test('returns an invalid Date when there is no whole year', () => {
+    expect(xmltvTimestampToUtcDate('19').getTime()).toBeNaN();
+    expect(xmltvTimestampToUtcDate('soon').getTime()).toBeNaN();
+  });
 });

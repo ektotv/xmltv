@@ -38,12 +38,6 @@ describe('XMLTV DTD', () => {
     expect(dtdError(writeXmltv(parseXmltv(read('example.xml'))))).toBeNull();
   });
 
-  test('a DOM tree written back to XML follows the DTD', () => {
-    const dom = parseXmltv(read('example.xml'), { asDom: true });
-
-    expect(dtdError(writeXmltv(dom, { fromDom: true }))).toBeNull();
-  });
-
   test('the dense guide used by the benchmarks follows the DTD and reads back unchanged', () => {
     const guide = makeDenseGuide(2, 1, 24);
     const xml = writeXmltv(guide);
@@ -72,6 +66,35 @@ describe('XMLTV DTD', () => {
           new: true,
         },
       ],
+    };
+
+    expect(dtdError(writeXmltv(xmltv))).toBeNull();
+  });
+
+  test('a file with content the DTD does not have follows the DTD when extensions are left out', () => {
+    const xml =
+      '<tv region="uk"><channel id="one" uniqueID="u1"><display-name>One</display-name><lcn>5</lcn></channel>' +
+      '<programme start="20220331180000 +0000" channel="one" tvg="x"><title eit="1">T</title><live/></programme></tv>';
+    const parsed = parseXmltv(xml);
+
+    expect(dtdError(writeXmltv(parsed))).toContain('No declaration for');
+    expect(dtdError(writeXmltv(parsed, { extensions: false }))).toBeNull();
+  });
+
+  test('an object with its keys in any order follows the DTD when written', () => {
+    const xmltv: Xmltv = {
+      programmes: [
+        {
+          new: true,
+          image: [{ _value: 'a.jpg' }],
+          rating: [{ value: 'PG' }],
+          date: new Date('2022-01-01T00:00:00.000Z'),
+          title: [{ _value: 'T' }],
+          channel: 'one',
+          start: new Date('2022-03-31T18:00:00.000Z'),
+        },
+      ],
+      channels: [{ icon: [{ src: 'one.png' }], displayName: [{ _value: 'One' }], id: 'one' }],
     };
 
     expect(dtdError(writeXmltv(xmltv))).toBeNull();
