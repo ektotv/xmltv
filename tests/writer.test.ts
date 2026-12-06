@@ -670,3 +670,179 @@ describe('A guide that is long enough to be written in chunks', () => {
     expect(xml === open + writeBody(programmes.filter((_, index) => index !== 2000)) + close).toBe(true);
   });
 });
+
+describe('Writing each element on its own line', () => {
+  const indentedHeader = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd">\n';
+  const document: Xmltv = {
+    sourceInfoName: 'test',
+    channels: [{ id: 'a', displayName: [{ _value: 'A', lang: 'en' }], icon: [{ src: 'a.png' }] }],
+    programmes: [
+      {
+        start,
+        channel: 'a',
+        title: [{ _value: 'News & weather', lang: 'en' }],
+        credits: { actor: [{ _value: 'Ann', role: 'Host', image: [{ _value: 'ann.jpg' }] }] },
+        date: start,
+        length: { _value: 30, units: 'minutes' },
+        video: { present: true, aspect: '16:9' },
+        audio: { stereo: 'stereo' },
+        previouslyShown: { channel: 'b' },
+        premiere: true,
+        new: true,
+        subtitles: [{ type: 'teletext', language: { _value: 'English' } }, { type: 'onscreen' }],
+        rating: [{ value: 'PG', system: 'BBFC', icon: [{ src: 'pg.png' }] }],
+        extra: [
+          { name: 'x-list', children: [{ name: 'x-item', _value: 'one', children: [{ name: 'x-part' }] }] },
+          { name: 'x-empty' },
+        ],
+      },
+    ],
+  };
+
+  const lines = [
+    '<tv source-info-name="test">',
+    '_<channel id="a">',
+    '__<display-name lang="en">A</display-name>',
+    '__<icon src="a.png"/>',
+    '_</channel>',
+    '_<programme start="20220331180000 +0000" channel="a">',
+    '__<title lang="en">News &amp; weather</title>',
+    '__<credits>',
+    '___<actor role="Host">Ann<image>ann.jpg</image></actor>',
+    '__</credits>',
+    '__<date>20220331180000 +0000</date>',
+    '__<length units="minutes">30</length>',
+    '__<video>',
+    '___<present>yes</present>',
+    '___<aspect>16:9</aspect>',
+    '__</video>',
+    '__<audio>',
+    '___<stereo>stereo</stereo>',
+    '__</audio>',
+    '__<previously-shown channel="b"/>',
+    '__<premiere></premiere>',
+    '__<new/>',
+    '__<subtitles type="teletext">',
+    '___<language>English</language>',
+    '__</subtitles>',
+    '__<subtitles type="onscreen"></subtitles>',
+    '__<rating system="BBFC">',
+    '___<value>PG</value>',
+    '___<icon src="pg.png"/>',
+    '__</rating>',
+    '__<x-list>',
+    '___<x-item>one<x-part/></x-item>',
+    '__</x-list>',
+    '__<x-empty/>',
+    '_</programme>',
+    '</tv>',
+    '',
+  ];
+  const getExpected = (indent: string) =>
+    indentedHeader + lines.map((line) => line.replace(/^_+/, (levels) => indent.repeat(levels.length))).join('\n');
+
+  test.each([
+    ['two spaces', '  '],
+    ['a tab', '\t'],
+    ['an empty string, which only adds the line breaks', ''],
+  ])('with %s', (_, indent) => {
+    expect(writeXmltv(document, { indent })).toEqual(getExpected(indent));
+  });
+
+  test('the indented document parses to the same object as the one on one line', () => {
+    for (const guideToWrite of [document, makeDenseGuide(3, 2, 5), parseXmltv(example)]) {
+      for (const extensions of [true, false]) {
+        const indented = writeXmltv(guideToWrite, { indent: '  ', extensions });
+
+        expect(parseXmltv(indented)).toEqual(parseXmltv(writeXmltv(guideToWrite, { extensions })));
+      }
+    }
+  });
+
+  test('writes with different indents, and with none, do not change each other', () => {
+    const onOneLine = writeXmltv(document);
+
+    expect(writeXmltv(document, { indent: '  ' })).toEqual(getExpected('  '));
+    expect(writeXmltv(document)).toEqual(onOneLine);
+    expect(writeXmltv(document, { indent: '\t' })).toEqual(getExpected('\t'));
+    expect(writeXmltv(document, { indent: '  ' })).toEqual(getExpected('  '));
+    expect(writeXmltv(document)).toEqual(onOneLine);
+  });
+
+  test('<video> and <audio> with extra content are indented the same way', () => {
+    const xml = writeXmltv(
+      {
+        programmes: [
+          {
+            start,
+            channel: 'a',
+            title: [{ _value: 'T' }],
+            video: { present: true, extraAttributes: { x: '1' }, extra: [{ name: 'x-codec', _value: 'h264' }] },
+            audio: { extra: [{ name: 'x-codec' }] },
+          },
+        ],
+      },
+      { indent: ' ' },
+    );
+
+    expect(xml).toEqual(
+      indentedHeader +
+        [
+          '<tv>',
+          ' <programme start="20220331180000 +0000" channel="a">',
+          '  <title>T</title>',
+          '  <video x="1">',
+          '   <present>yes</present>',
+          '   <x-codec>h264</x-codec>',
+          '  </video>',
+          '  <audio>',
+          '   <x-codec/>',
+          '  </audio>',
+          ' </programme>',
+          '</tv>',
+          '',
+        ].join('\n'),
+    );
+  });
+
+  test('a skipped item leaves no line behind', () => {
+    const programme = (channel: string) => ({ start, channel, title: [{ _value: 'T' }] });
+    const broken = { start, channel: 'b', title: [{ _value: 'T' }], credits: { actor: 'Ann' } } as never;
+    const onInvalid = vi.fn();
+    const xml = writeXmltv({ programmes: [programme('a'), broken, programme('c')] }, { indent: '  ', onInvalid });
+
+    expect(onInvalid).toHaveBeenCalledOnce();
+    expect(xml).toEqual(writeXmltv({ programmes: [programme('a'), programme('c')] }, { indent: '  ' }));
+  });
+
+  test('a document where every item is skipped has an empty <tv>', () => {
+    const xml = writeXmltv(
+      { programmes: [{ start, channel: 'a', title: 'T' } as never] },
+      { indent: '  ', onInvalid: () => {} },
+    );
+
+    expect(xml).toEqual(`${indentedHeader}<tv></tv>\n`);
+  });
+
+  test('onInvalid can write with another indent', () => {
+    const programme = (channel: string) => ({ start, channel, title: [{ _value: 'T' }], video: { present: true } });
+    const guideToWrite = { programmes: [programme('a'), { ...programme('b'), title: 'T' } as never, programme('c')] };
+    let inner = '';
+    const xml = writeXmltv(guideToWrite, {
+      indent: '  ',
+      invalidBatch: 1,
+      onInvalid: () => {
+        inner = writeXmltv({ programmes: [programme('z')] }, { indent: '\t' });
+      },
+    });
+
+    expect(inner).toEqual(writeXmltv({ programmes: [programme('z')] }, { indent: '\t' }));
+    expect(xml).toEqual(writeXmltv({ programmes: [programme('a'), programme('c')] }, { indent: '  ' }));
+  });
+
+  test.each([['x'], ['\n'], [' -'], [2], [null]])('an indent of %j is an error', (indent) => {
+    expect(() => writeXmltv(document, { indent: indent as never })).toThrow(
+      'Cannot write tv: indent must be a string that only has spaces and tabs',
+    );
+  });
+});

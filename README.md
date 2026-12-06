@@ -26,7 +26,7 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (14 kB gzipped, or 5 kB for an application that only writes)
+- Lightweight (15 kB gzipped, or 6 kB for an application that only writes)
 - No dependencies
 - ESM and CommonJS support
 - Supports Node and the browser
@@ -526,6 +526,29 @@ To write a file that only has what the DTD allows, turn extensions off:
 ```typescript
 const xml = writeXmltv(guide, { extensions: false });
 ```
+
+### Indented output
+
+`writeXmltv` writes the whole document on one line. Pass `indent` to write each element on its own line. The value is the text that each level is indented with, and it may only have spaces and tabs.
+
+```typescript
+const xml = writeXmltv(guide, { indent: '  ' });
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE tv SYSTEM "xmltv.dtd">
+<tv>
+  <programme start="20220331180000 +0000" channel="one">
+    <title lang="en">News</title>
+    <credits>
+      <presenter>Ann<image>ann.jpg</image></presenter>
+    </credits>
+  </programme>
+</tv>
+```
+
+An element that holds text is kept on one line, together with any elements inside it, so the text is the same when the file is parsed again. Indented output takes about half as long again to write as output on one line.
 
 ### Errors
 

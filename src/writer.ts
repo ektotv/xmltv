@@ -55,6 +55,15 @@ export type WriteXmltvOptions = {
    * @default Infinity
    */
   invalidBatch?: number;
+
+  /**
+   * Write each element on its own line, indented by this text once for each level, eg
+   * two spaces or a tab. It may only have spaces and tabs. An element that holds text is
+   * kept on one line, so no text in the document changes.
+   *
+   * @default undefined, which writes the whole document on one line
+   */
+  indent?: string;
 };
 
 type WithLang = XmltvPremiere;
@@ -187,6 +196,73 @@ function isObject(name: string, value: object): void {
 
 // How many texts each place remembers. The oldest one is replaced.
 const REMEMBERED = 8;
+
+/**
+ * State for the `indent` option. `line` is the line break and indent that goes before
+ * an element at the current depth. It is undefined when the output is on one line, and
+ * inside an element that holds text, where a line break would change the text.
+ */
+let currentIndent: string | undefined;
+let lines: Markup[] = [];
+let line: Markup | undefined;
+let depth = 0;
+// Counts the lines started, so that an element can tell if anything was written inside it
+let linesStarted = 0;
+
+function getLine(lineDepth: number): Markup {
+  while (lines.length <= lineDepth) {
+    lines.push(createMarkup('\n' + (currentIndent ?? '').repeat(lines.length)));
+  }
+
+  return lines[lineDepth];
+}
+
+/**
+ * A line break follows every kind of close tag, which is more kinds than a piece of
+ * markup remembers. So it is not joined to the markup before it. That markup is written,
+ * and the line break becomes the start of the next piece.
+ */
+function addLine(lineMarkup: Markup): void {
+  out += pending;
+  pending = lineMarkup.text;
+  pendingId = lineMarkup.id;
+}
+
+// Goes before the open tag of every element
+function startLine(): void {
+  if (line !== undefined) {
+    addLine(line);
+    linesStarted++;
+  }
+}
+
+// Goes after the open tag of an element that only holds other elements
+function openContainer(): number {
+  if (line !== undefined) {
+    line = getLine(++depth);
+  }
+
+  return linesStarted;
+}
+
+// Goes before the close tag, which gets its own line when the element is not empty
+function closeContainer(linesBefore: number): void {
+  if (line !== undefined) {
+    line = getLine(--depth);
+    if (linesStarted !== linesBefore) {
+      addLine(line);
+    }
+  }
+}
+
+// A line break and indent to put inside markup that is made as one text
+function getLineText(lineDepth: number): string {
+  return line === undefined ? '' : getLine(lineDepth).text;
+}
+
+function formatOnLine(lineText: string, element: string): string {
+  return element === '' ? '' : lineText + element;
+}
 
 // Appends the pending markup and then a value
 function writeValue(value: string | number): void {
@@ -371,6 +447,12 @@ function createValueMarkup(): ValueMarkup {
   }
 
   return { entries, recent: entries[0], next: 0 };
+}
+
+function forgetValueMarkup(markup: ValueMarkup): void {
+  for (let i = 0; i < REMEMBERED; i++) {
+    markup.entries[i].beforeId = -1;
+  }
 }
 
 function isSameValueMarkup(
@@ -739,6 +821,7 @@ function writeExtraAttributes(attributes: Record<string, string> | undefined): v
 function writeExtraElement(element: XmltvExtraElement): void {
   const names = getExtraNames(element.name);
   const attributes = element.attributes;
+  startLine();
 
   if (attributes !== undefined) {
     addMarkup(names.start);
@@ -758,12 +841,22 @@ function writeExtraElement(element: XmltvExtraElement): void {
 
   addMarkup(attributes !== undefined ? TAG_END : names.open);
   if (value !== undefined) {
+    // Text and elements together stay on one line
+    const outerLine = line;
+    line = undefined;
     writeValue(escapeText(value));
-  }
-  if (children !== undefined) {
+    if (children !== undefined) {
+      for (let i = 0; i < children.length; i++) {
+        writeExtraElement(children[i]);
+      }
+    }
+    line = outerLine;
+  } else if (children !== undefined) {
+    const linesBefore = openContainer();
     for (let i = 0; i < children.length; i++) {
       writeExtraElement(children[i]);
     }
+    closeContainer(linesBefore);
   }
   addMarkup(names.close);
 }
@@ -784,6 +877,7 @@ function writeTextElement(
   attribute: string | number | undefined,
   element: XmltvExtraAttributes & { _value?: string },
 ): void {
+  startLine();
   if (
     (writeExtensions && element.extraAttributes !== undefined) ||
     (attribute !== undefined && typeof attribute !== 'string')
@@ -824,6 +918,7 @@ function writeFlag(tag: Tag, value: WithLang | boolean | undefined): void {
   }
 
   if (value === true) {
+    startLine();
     addMarkup(tag.open);
     addMarkup(tag.close);
   } else if (typeof value === 'object' && value !== null) {
@@ -842,6 +937,7 @@ function writeIcons(list: XmltvIcon[] | undefined): void {
   for (let i = 0; i < list.length; i++) {
     const icon = list[i];
     const src = icon.src;
+    startLine();
     const width = icon.width;
     const height = icon.height;
 
@@ -898,6 +994,7 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
     const size = image.size;
     const orient = image.orient;
     const system = image.system;
+    startLine();
 
     if (writeExtensions && image.extraAttributes !== undefined) {
       writeValue(
@@ -944,6 +1041,10 @@ function writePeople(tag: Tag, list: XmltvPerson[] | undefined): void {
     const person = list[i];
     const role = person.role;
     const guest = person.guest;
+    startLine();
+    // A person has text, so the images and urls inside stay on the same line
+    const outerLine = line;
+    line = undefined;
 
     if ((writeExtensions && person.extraAttributes !== undefined) || (role !== undefined && typeof role !== 'string')) {
       writeValue(
@@ -981,12 +1082,14 @@ function writePeople(tag: Tag, list: XmltvPerson[] | undefined): void {
     writeImages(person.image);
     writeUrls(person.url);
     writeExtraElements(person.extra);
+    line = outerLine;
     addMarkup(tag.close);
   }
 }
 
 function writeCredits(value: XmltvCredits): void {
   isObject('credits', value);
+  startLine();
   if (writeExtensions && value.extraAttributes !== undefined) {
     writeValue('<credits');
     writeExtraAttributes(value.extraAttributes);
@@ -994,6 +1097,7 @@ function writeCredits(value: XmltvCredits): void {
   } else {
     addMarkup(CREDITS_OPEN);
   }
+  const linesBefore = openContainer();
   writePeople(DIRECTOR, value.director);
   writePeople(ACTOR, value.actor);
   writePeople(WRITER, value.writer);
@@ -1005,6 +1109,7 @@ function writeCredits(value: XmltvCredits): void {
   writePeople(COMMENTATOR, value.commentator);
   writePeople(GUEST, value.guest);
   writeExtraElements(value.extra);
+  closeContainer(linesBefore);
   addMarkup(CREDITS_CLOSE);
 }
 
@@ -1017,6 +1122,7 @@ function writeRatings(tag: Tag, list: XmltvRating[] | undefined): void {
   for (let i = 0; i < list.length; i++) {
     const rating = list[i];
     const system = rating.system;
+    startLine();
 
     if (
       (writeExtensions && rating.extraAttributes !== undefined) ||
@@ -1030,6 +1136,8 @@ function writeRatings(tag: Tag, list: XmltvRating[] | undefined): void {
     } else {
       addOpenTag(tag.opensWithAttribute, system);
     }
+    const linesBefore = openContainer();
+    startLine();
     addMarkup(VALUE_OPEN);
 
     const value = rating.value;
@@ -1040,6 +1148,7 @@ function writeRatings(tag: Tag, list: XmltvRating[] | undefined): void {
     addMarkup(VALUE_CLOSE);
     writeIcons(rating.icon);
     writeExtraElements(rating.extra);
+    closeContainer(linesBefore);
     addMarkup(tag.close);
   }
 }
@@ -1050,6 +1159,7 @@ function writeChannel(value: XmltvChannel): void {
   if (typeof id !== 'string') {
     invalid('id', 'a string', id);
   }
+  startLine();
   addMarkup(CHANNEL_START);
   writeValue(escapeAttribute(id));
   if (writeExtensions && value.extraAttributes !== undefined) {
@@ -1059,10 +1169,12 @@ function writeChannel(value: XmltvChannel): void {
   } else {
     addMarkup(END_OF_VALUE_AND_TAG);
   }
+  const linesBefore = openContainer();
   writeTextsWithLang(DISPLAY_NAME, value.displayName);
   writeIcons(value.icon);
   writeUrls(value.url);
   writeExtraElements(value.extra);
+  closeContainer(linesBefore);
   addMarkup(CHANNEL_CLOSE);
 }
 
@@ -1072,32 +1184,41 @@ function writeVideo(video: NonNullable<XmltvProgramme['video']>): void {
   const colour = video.colour;
   const aspect = video.aspect;
   const quality = video.quality;
+  startLine();
 
   if (writeExtensions && (video.extraAttributes !== undefined || video.extra !== undefined)) {
     writeValue('<video');
     writeExtraAttributes(video.extraAttributes);
     addMarkup(TAG_END);
-    writeValue(
-      formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present) +
-        formatYesOrNo('colour', '<colour>yes</colour>', '<colour>no</colour>', colour) +
-        formatPlainText('aspect', '<aspect>', '</aspect>', aspect) +
-        formatPlainText('quality', '<quality>', '</quality>', quality),
-    );
+    const linesBefore = openContainer();
+    const inner = getLineText(depth);
+    const elements =
+      formatOnLine(inner, formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present)) +
+      formatOnLine(inner, formatYesOrNo('colour', '<colour>yes</colour>', '<colour>no</colour>', colour)) +
+      formatOnLine(inner, formatPlainText('aspect', '<aspect>', '</aspect>', aspect)) +
+      formatOnLine(inner, formatPlainText('quality', '<quality>', '</quality>', quality));
+    if (elements !== '') {
+      linesStarted++;
+    }
+    writeValue(elements);
     writeExtraElements(video.extra);
+    closeContainer(linesBefore);
     writeValue('</video>');
   } else if (!writeKnownValueMarkup(VIDEOS, present, colour, aspect, quality)) {
+    const inner = getLineText(depth + 1);
+    const elements =
+      formatOnLine(inner, formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present)) +
+      formatOnLine(inner, formatYesOrNo('colour', '<colour>yes</colour>', '<colour>no</colour>', colour)) +
+      formatOnLine(inner, formatPlainText('aspect', '<aspect>', '</aspect>', aspect)) +
+      formatOnLine(inner, formatPlainText('quality', '<quality>', '</quality>', quality));
+
     writeValueMarkup(
       VIDEOS,
       present,
       colour,
       aspect,
       quality,
-      '<video>' +
-        formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present) +
-        formatYesOrNo('colour', '<colour>yes</colour>', '<colour>no</colour>', colour) +
-        formatPlainText('aspect', '<aspect>', '</aspect>', aspect) +
-        formatPlainText('quality', '<quality>', '</quality>', quality) +
-        '</video>',
+      '<video>' + elements + (elements === '' ? '' : getLineText(depth)) + '</video>',
     );
   }
 }
@@ -1106,34 +1227,44 @@ function writeAudio(audio: NonNullable<XmltvProgramme['audio']>): void {
   isObject('audio', audio);
   const present = audio.present;
   const stereo = audio.stereo;
+  startLine();
 
   if (writeExtensions && (audio.extraAttributes !== undefined || audio.extra !== undefined)) {
     writeValue('<audio');
     writeExtraAttributes(audio.extraAttributes);
     addMarkup(TAG_END);
-    writeValue(
-      formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present) +
-        formatPlainText('stereo', '<stereo>', '</stereo>', stereo),
-    );
+    const linesBefore = openContainer();
+    const inner = getLineText(depth);
+    const elements =
+      formatOnLine(inner, formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present)) +
+      formatOnLine(inner, formatPlainText('stereo', '<stereo>', '</stereo>', stereo));
+    if (elements !== '') {
+      linesStarted++;
+    }
+    writeValue(elements);
     writeExtraElements(audio.extra);
+    closeContainer(linesBefore);
     writeValue('</audio>');
   } else if (!writeKnownValueMarkup(AUDIOS, present, stereo, undefined, undefined)) {
+    const inner = getLineText(depth + 1);
+    const elements =
+      formatOnLine(inner, formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present)) +
+      formatOnLine(inner, formatPlainText('stereo', '<stereo>', '</stereo>', stereo));
+
     writeValueMarkup(
       AUDIOS,
       present,
       stereo,
       undefined,
       undefined,
-      '<audio>' +
-        formatYesOrNo('present', '<present>yes</present>', '<present>no</present>', present) +
-        formatPlainText('stereo', '<stereo>', '</stereo>', stereo) +
-        '</audio>',
+      '<audio>' + elements + (elements === '' ? '' : getLineText(depth)) + '</audio>',
     );
   }
 }
 
 function writeProgramme(value: XmltvProgramme): void {
   isObject('programme', value);
+  startLine();
   if (value.start !== undefined) {
     writeTimestamp('start', PROGRAMME_START_WITH_START, value.start, true);
   } else {
@@ -1170,6 +1301,7 @@ function writeProgramme(value: XmltvProgramme): void {
     addMarkup(TAG_END);
   }
 
+  const linesBefore = openContainer();
   writeTextsWithLang(TITLE, value.title);
   writeTextsWithLang(SUB_TITLE, value.subTitle);
   writeTextsWithLang(DESC, value.desc);
@@ -1177,6 +1309,7 @@ function writeProgramme(value: XmltvProgramme): void {
     writeCredits(value.credits);
   }
   if (value.date !== undefined) {
+    startLine();
     writeTimestamp('date', DATE_OPEN, value.date, false);
     addMarkup(DATE_CLOSE);
   }
@@ -1202,6 +1335,7 @@ function writeProgramme(value: XmltvProgramme): void {
     if (typeof amount !== 'number') {
       invalid('length._value', 'a number', amount);
     }
+    startLine();
     if (writeExtensions && length.extraAttributes !== undefined) {
       writeValue('<length units="' + escapeAttribute(units) + '"');
       writeExtraAttributes(length.extraAttributes);
@@ -1225,6 +1359,7 @@ function writeProgramme(value: XmltvProgramme): void {
       const episode = episodes[i];
       // The DTD gives <episode-num> a default system
       const system = episode.system ?? 'onscreen';
+      startLine();
 
       if (typeof system !== 'string' || (writeExtensions && episode.extraAttributes !== undefined)) {
         writeValue('<episode-num' + formatAttribute('system', ' system="', system));
@@ -1253,6 +1388,7 @@ function writeProgramme(value: XmltvProgramme): void {
   const previouslyShown = value.previouslyShown;
   if (previouslyShown !== undefined) {
     isObject('previously-shown', previouslyShown);
+    startLine();
     if (previouslyShown.start !== undefined) {
       writeTimestamp('start', PREVIOUSLY_SHOWN_START_WITH_START, previouslyShown.start, true);
     } else {
@@ -1283,6 +1419,7 @@ function writeProgramme(value: XmltvProgramme): void {
       invalid('new', 'a boolean', isNew);
     }
     if (isNew) {
+      startLine();
       addMarkup(NEW);
     }
   }
@@ -1294,6 +1431,7 @@ function writeProgramme(value: XmltvProgramme): void {
     for (let i = 0; i < subtitles.length; i++) {
       const subtitle = subtitles[i];
       const type = subtitle.type;
+      startLine();
 
       if (
         (writeExtensions && subtitle.extraAttributes !== undefined) ||
@@ -1308,11 +1446,13 @@ function writeProgramme(value: XmltvProgramme): void {
         addOpenTag(SUBTITLES_OPENS, type);
       }
 
+      const linesInSubtitles = openContainer();
       const subtitleLanguage = subtitle.language;
       if (subtitleLanguage !== undefined) {
         writeTextElement(LANGUAGE, subtitleLanguage.lang, subtitleLanguage);
       }
       writeExtraElements(subtitle.extra);
+      closeContainer(linesInSubtitles);
       addMarkup(SUBTITLES_CLOSE);
     }
   }
@@ -1330,6 +1470,7 @@ function writeProgramme(value: XmltvProgramme): void {
       const source = review.source;
       const reviewer = review.reviewer;
       const lang = review.lang;
+      startLine();
 
       if (writeExtensions && review.extraAttributes !== undefined) {
         writeValue(
@@ -1368,6 +1509,7 @@ function writeProgramme(value: XmltvProgramme): void {
 
   writeImages(value.image);
   writeExtraElements(value.extra);
+  closeContainer(linesBefore);
   addMarkup(PROGRAMME_CLOSE);
 }
 
@@ -1380,6 +1522,14 @@ function warn(problems: XmltvWriteProblem[]): void {
   }
 
   console.warn(`@iptv/xmltv left ${problems.length} invalid item(s) out of the output:\n  ${shown.join('\n  ')}`);
+}
+
+// The remembered markup of <video> and <audio> has line breaks in it, so it is only right for one indent
+function setIndent(indent: string | undefined): void {
+  currentIndent = indent;
+  lines = [];
+  forgetValueMarkup(VIDEOS);
+  forgetValueMarkup(AUDIOS);
 }
 
 // Collects skipped items and passes them to `onInvalid` in batches
@@ -1402,6 +1552,10 @@ function reporter(options: WriteXmltvOptions | undefined) {
     const savedPending = pending;
     const savedPendingId = pendingId;
     const savedExtensions = writeExtensions;
+    const savedIndent = currentIndent;
+    const savedLine = line;
+    const savedDepth = depth;
+    const savedLinesStarted = linesStarted;
 
     try {
       onInvalid(batchOfProblems);
@@ -1411,6 +1565,12 @@ function reporter(options: WriteXmltvOptions | undefined) {
       pending = savedPending;
       pendingId = savedPendingId;
       writeExtensions = savedExtensions;
+      if (currentIndent !== savedIndent) {
+        setIndent(savedIndent);
+      }
+      depth = savedDepth;
+      linesStarted = savedLinesStarted;
+      line = savedLine === undefined ? undefined : getLine(savedDepth);
     }
   }
 
@@ -1432,6 +1592,8 @@ function writeItems<T>(
   report: (problem: XmltvWriteProblem) => void,
 ): void {
   const lengthBefore = finished.length + out.length;
+  const lineBefore = line;
+  const depthBefore = depth;
   let isLargeGuide = false;
 
   for (let index = 0; index < list.length; index++) {
@@ -1439,6 +1601,7 @@ function writeItems<T>(
     const before = out;
     const pendingBefore = pending;
     const pendingIdBefore = pendingId;
+    const linesStartedBefore = linesStarted;
     insideItem = true;
 
     try {
@@ -1460,6 +1623,9 @@ function writeItems<T>(
       out = before;
       pending = pendingBefore;
       pendingId = pendingIdBefore;
+      line = lineBefore;
+      depth = depthBefore;
+      linesStarted = linesStartedBefore;
       const reason = error instanceof Error ? error.message : String(error);
       report({ section, index, message: `Skipped ${section}[${index}]: ${reason}` });
     }
@@ -1475,11 +1641,19 @@ function writeItems<T>(
  * @param xmltv The `Xmltv` object
  * @param options Options to write the XMLTV file
  * @param options.extensions Set to `false` to leave out `extraAttributes` and `extra`
+ * @param options.indent Spaces or tabs to indent each level with, one element to a line
  */
 export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
   writeExtensions = options?.extensions ?? true;
   insideItem = false;
   isObject('xmltv', xmltv);
+  const indent = options?.indent;
+  if (indent !== undefined && (typeof indent !== 'string' || !/^[ \t]*$/.test(indent))) {
+    throw new TypeError('Cannot write tv: indent must be a string that only has spaces and tabs');
+  }
+  if (indent !== currentIndent) {
+    setIndent(indent);
+  }
   const problems = reporter(options);
   if (hourMinuteTexts.length === 0) {
     fillTimeTexts();
@@ -1487,7 +1661,15 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
   finished = '';
   pending = '';
   pendingId = 0;
-  out = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE tv SYSTEM "xmltv.dtd"><tv';
+  depth = 0;
+  linesStarted = 0;
+  if (indent === undefined) {
+    line = undefined;
+    out = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE tv SYSTEM "xmltv.dtd"><tv';
+  } else {
+    line = getLine(0);
+    out = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd">\n<tv';
+  }
 
   try {
     writeDateAttribute('date', TV_DATE, xmltv.date);
@@ -1500,6 +1682,7 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
     );
     writeExtraAttributes(xmltv.extraAttributes);
     addMarkup(TAG_END);
+    const linesBefore = openContainer();
 
     const channels = xmltv.channels;
     if (channels !== undefined) {
@@ -1514,10 +1697,11 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
     }
 
     writeExtraElements(xmltv.extra);
+    closeContainer(linesBefore);
     addMarkup(TV_CLOSE);
     problems.flush();
 
-    return finished + out + pending;
+    return finished + out + pending + (indent === undefined ? '' : '\n');
   } finally {
     // Do not keep the output alive after the write
     out = '';
@@ -1525,5 +1709,6 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
     pending = '';
     pendingId = 0;
     insideItem = false;
+    line = undefined;
   }
 }
