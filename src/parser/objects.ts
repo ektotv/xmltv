@@ -15,6 +15,11 @@ import type { XmltvExtraElement } from '../types.ts';
 
 export type ParsedObject = Record<string, unknown>;
 
+// Returns an array of `length` slots that all hold `item`
+export function createFilledList<Item>(length: number, item: Item): Item[] {
+  return new Array<Item>(length).fill(item);
+}
+
 // Returns its arguments as an array that has exactly that many slots
 export function createList<Item>(...items: Item[]): Item[] {
   return items;
@@ -33,24 +38,32 @@ function createPlainConstructor<Values extends unknown[], Result>(
 }
 
 // Makes `{ _value }`
-export const TextOnly = createPlainConstructor(function (this: ParsedObject, value: string) {
+export const TextOnly = /* @__PURE__ */ createPlainConstructor(function (this: ParsedObject, value: string) {
   this._value = value;
 });
 
 // Makes `{ lang, _value }`
-export const LangText = createPlainConstructor(function (this: ParsedObject, lang: string, value: string) {
+export const LangText = /* @__PURE__ */ createPlainConstructor(function (
+  this: ParsedObject,
+  lang: string,
+  value: string,
+) {
   this.lang = lang;
   this._value = value;
 });
 
 // Makes `{ system, _value }`
-export const SystemText = createPlainConstructor(function (this: ParsedObject, system: string, value: string) {
+export const SystemText = /* @__PURE__ */ createPlainConstructor(function (
+  this: ParsedObject,
+  system: string,
+  value: string,
+) {
   this.system = system;
   this._value = value;
 });
 
 // Makes `{ name }`, for an element the DTD does not have
-export const ExtraElement = createPlainConstructor(function (this: XmltvExtraElement, name: string) {
+export const ExtraElement = /* @__PURE__ */ createPlainConstructor(function (this: XmltvExtraElement, name: string) {
   this.name = name;
 });
 

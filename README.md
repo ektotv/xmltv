@@ -26,7 +26,7 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (11 kB gzipped)
+- Lightweight (12 kB gzipped, or 3 kB for an application that only writes)
 - No dependencies
 - ESM and CommonJS support
 - Supports Node and the browser

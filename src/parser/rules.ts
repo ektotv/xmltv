@@ -54,8 +54,12 @@ export type AttributeRule = {
 // does not need to know where the name ends. Names that share a number are chained
 // through `nextInSlot`. The multipliers give few shared numbers for the names of the DTD.
 const TABLE_SIZE = 128;
-export const tagTable: (TagRule | undefined)[] = new Array(TABLE_SIZE).fill(undefined);
-export const attributeTable: (AttributeRule | undefined)[] = new Array(TABLE_SIZE).fill(undefined);
+
+type Rules = {
+  tagTable: (TagRule | undefined)[];
+  attributeTable: (AttributeRule | undefined)[];
+  tagRulesByName: Map<string, TagRule>;
+};
 
 // Every element name in tagTable has three characters or more
 export function getTagSlot(first: number, second: number, third: number): number {
@@ -81,14 +85,15 @@ function toCamelCase(name: string): string {
   return name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
 }
 
-// Every rule starts with this reader. The parser replaces it when it loads.
+// Every rule starts with this reader. The parser replaces it before its first parse.
 const readerNotSet: ElementReader = (rule) => {
   throw new Error(`No reader for <${rule.name}>`);
 };
 
-const tagRulesByName = new Map<string, TagRule>();
-
-function buildRules(): void {
+function buildRules(): Rules {
+  const tagTable: (TagRule | undefined)[] = new Array(TABLE_SIZE).fill(undefined);
+  const attributeTable: (AttributeRule | undefined)[] = new Array(TABLE_SIZE).fill(undefined);
+  const tagRulesByName = new Map<string, TagRule>();
   const attributeRules = new Map<string, AttributeRule>();
 
   for (const name in definitions) {
@@ -128,7 +133,11 @@ function buildRules(): void {
 
   for (const [name, rule] of tagRulesByName) {
     for (const childName of definitions[name].children ?? []) {
-      const child = getRule(childName);
+      const child = tagRulesByName.get(childName);
+
+      if (child === undefined) {
+        throw new Error(`No rule for <${childName}>`);
+      }
 
       if (child.id < 32) {
         rule.childrenLow |= 1 << child.id;
@@ -163,10 +172,28 @@ function buildRules(): void {
   if (tagRulesByName.size > 64 || attributeRules.size > 32) {
     throw new Error('Too many XMLTV names for the rule masks');
   }
+
+  return { tagTable, attributeTable, tagRulesByName };
+}
+
+// The rules are built when the module loads. The call is marked as having no other
+// effect, so a bundler can leave the rules out of an application that only writes.
+const rules = /* @__PURE__ */ buildRules();
+
+export function getTagTable(): (TagRule | undefined)[] {
+  return rules.tagTable;
+}
+
+export function getAttributeTable(): (AttributeRule | undefined)[] {
+  return rules.attributeTable;
+}
+
+export function getTagRules(): TagRule[] {
+  return [...rules.tagRulesByName.values()];
 }
 
 export function getRule(name: string): TagRule {
-  const rule = tagRulesByName.get(name);
+  const rule = rules.tagRulesByName.get(name);
 
   if (rule === undefined) {
     throw new Error(`No rule for <${name}>`);
@@ -174,7 +201,3 @@ export function getRule(name: string): TagRule {
 
   return rule;
 }
-
-buildRules();
-
-export const tagRules: TagRule[] = [...tagRulesByName.values()];

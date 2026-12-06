@@ -11,9 +11,10 @@ import {
   SLASH,
   SPACE,
 } from './parser/characters.ts';
-import { EPISODE_NUM, FLAG_WHEN_EMPTY, LENGTH, NEW, NUMBER, people, TEXT, TIMESTAMP } from './parser/definitions.ts';
+import { EPISODE_NUM, FLAG_WHEN_EMPTY, LENGTH, NEW, NUMBER, TEXT, TIMESTAMP } from './parser/definitions.ts';
 import { copyInput, EMPTY_INPUT } from './parser/input.ts';
 import {
+  createFilledList,
   createLangObject,
   createList,
   createSystemObject,
@@ -26,14 +27,14 @@ import {
 } from './parser/objects.ts';
 import type { ParsedObject } from './parser/objects.ts';
 import {
-  attributeTable,
   getAttributeSlot,
+  getAttributeTable,
   getCharCodes,
   getRule,
+  getTagRules,
   getTagSlot,
+  getTagTable,
   packNamePrefix,
-  tagRules,
-  tagTable,
 } from './parser/rules.ts';
 import type { AttributeRule, TagRule } from './parser/rules.ts';
 import { readUsualTimestamp } from './parser/timestamp.ts';
@@ -64,6 +65,9 @@ import { xmltvTimestampToUtcDate } from './utils.ts';
 
 // The parser state is kept in module variables. Reading them is faster than passing
 // them to every function, and parsing is synchronous so two parses cannot overlap.
+const tagTable = /* @__PURE__ */ getTagTable();
+const attributeTable = /* @__PURE__ */ getAttributeTable();
+
 let input = '';
 // The character codes of the input, followed by `<`, `"`, `'` and zeros
 let codes: Uint16Array = EMPTY_INPUT;
@@ -385,7 +389,7 @@ function readNumberValue(): number | string {
   return text === '' ? text : Number(text);
 }
 
-const YES_VALUE = getCharCodes('yes');
+const YES_VALUE = /* @__PURE__ */ getCharCodes('yes');
 
 // The value most recently found as a yes or no. An empty value stays a string.
 function readYesValue(): boolean | string {
@@ -482,7 +486,7 @@ function readAnyCloseTag(tagStart: number, name: string): void {
 // string that was a key before is much faster than under a new string with the same
 // characters, and no string has to be cut from the input.
 const EXTRA_NAME_SLOTS = 16;
-const extraNames: string[] = new Array(EXTRA_NAME_SLOTS).fill('');
+const extraNames: string[] = /* @__PURE__ */ createFilledList(EXTRA_NAME_SLOTS, '');
 
 // Returns the attribute name that skipName or readAttribute has just read
 function readExtraName(): string {
@@ -802,76 +806,73 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
 // it has built to parseElement, readAttributes or parseContent, which continue from the
 // same position.
 
-const tvRule = getRule('tv');
-const channelRule = getRule('channel');
-const programmeRule = getRule('programme');
-const displayNameRule = getRule('display-name');
-const titleRule = getRule('title');
-const subTitleRule = getRule('sub-title');
-const descRule = getRule('desc');
-const creditsRule = getRule('credits');
-const dateRule = getRule('date');
-const categoryRule = getRule('category');
-const keywordRule = getRule('keyword');
-const languageRule = getRule('language');
-const origLanguageRule = getRule('orig-language');
-const lengthRule = getRule('length');
-const iconRule = getRule('icon');
-const urlRule = getRule('url');
-const countryRule = getRule('country');
-const episodeNumRule = getRule('episode-num');
-const videoRule = getRule('video');
-const audioRule = getRule('audio');
-const previouslyShownRule = getRule('previously-shown');
-const premiereRule = getRule('premiere');
-const lastChanceRule = getRule('last-chance');
-const newRule = getRule('new');
-const subtitlesRule = getRule('subtitles');
-const ratingRule = getRule('rating');
-const starRatingRule = getRule('star-rating');
-const reviewRule = getRule('review');
-const imageRule = getRule('image');
-const presentRule = getRule('present');
-const colourRule = getRule('colour');
-const aspectRule = getRule('aspect');
-const qualityRule = getRule('quality');
-const stereoRule = getRule('stereo');
-const valueRule = getRule('value');
-const peopleRules = people.map(getRule);
-const [
-  directorRule,
-  actorRule,
-  writerRule,
-  adapterRule,
-  producerRule,
-  composerRule,
-  editorRule,
-  presenterRule,
-  commentatorRule,
-  guestRule,
-] = peopleRules;
+const tvRule = /* @__PURE__ */ getRule('tv');
+const channelRule = /* @__PURE__ */ getRule('channel');
+const programmeRule = /* @__PURE__ */ getRule('programme');
+const displayNameRule = /* @__PURE__ */ getRule('display-name');
+const titleRule = /* @__PURE__ */ getRule('title');
+const subTitleRule = /* @__PURE__ */ getRule('sub-title');
+const descRule = /* @__PURE__ */ getRule('desc');
+const creditsRule = /* @__PURE__ */ getRule('credits');
+const dateRule = /* @__PURE__ */ getRule('date');
+const categoryRule = /* @__PURE__ */ getRule('category');
+const keywordRule = /* @__PURE__ */ getRule('keyword');
+const languageRule = /* @__PURE__ */ getRule('language');
+const origLanguageRule = /* @__PURE__ */ getRule('orig-language');
+const lengthRule = /* @__PURE__ */ getRule('length');
+const iconRule = /* @__PURE__ */ getRule('icon');
+const urlRule = /* @__PURE__ */ getRule('url');
+const countryRule = /* @__PURE__ */ getRule('country');
+const episodeNumRule = /* @__PURE__ */ getRule('episode-num');
+const videoRule = /* @__PURE__ */ getRule('video');
+const audioRule = /* @__PURE__ */ getRule('audio');
+const previouslyShownRule = /* @__PURE__ */ getRule('previously-shown');
+const premiereRule = /* @__PURE__ */ getRule('premiere');
+const lastChanceRule = /* @__PURE__ */ getRule('last-chance');
+const newRule = /* @__PURE__ */ getRule('new');
+const subtitlesRule = /* @__PURE__ */ getRule('subtitles');
+const ratingRule = /* @__PURE__ */ getRule('rating');
+const starRatingRule = /* @__PURE__ */ getRule('star-rating');
+const reviewRule = /* @__PURE__ */ getRule('review');
+const imageRule = /* @__PURE__ */ getRule('image');
+const presentRule = /* @__PURE__ */ getRule('present');
+const colourRule = /* @__PURE__ */ getRule('colour');
+const aspectRule = /* @__PURE__ */ getRule('aspect');
+const qualityRule = /* @__PURE__ */ getRule('quality');
+const stereoRule = /* @__PURE__ */ getRule('stereo');
+const valueRule = /* @__PURE__ */ getRule('value');
+const directorRule = /* @__PURE__ */ getRule('director');
+const actorRule = /* @__PURE__ */ getRule('actor');
+const writerRule = /* @__PURE__ */ getRule('writer');
+const adapterRule = /* @__PURE__ */ getRule('adapter');
+const producerRule = /* @__PURE__ */ getRule('producer');
+const composerRule = /* @__PURE__ */ getRule('composer');
+const editorRule = /* @__PURE__ */ getRule('editor');
+const presenterRule = /* @__PURE__ */ getRule('presenter');
+const commentatorRule = /* @__PURE__ */ getRule('commentator');
+const guestRule = /* @__PURE__ */ getRule('guest');
 
 // The character codes of ` name=` for the attributes the usual readers know
-const CHANNEL = getCharCodes(' channel=');
-const GUEST = getCharCodes(' guest=');
-const HEIGHT = getCharCodes(' height=');
-const ID = getCharCodes(' id=');
-const LANG = getCharCodes(' lang=');
-const ORIENT = getCharCodes(' orient=');
-const REVIEWER = getCharCodes(' reviewer=');
-const ROLE = getCharCodes(' role=');
-const SIZE = getCharCodes(' size=');
-const SOURCE = getCharCodes(' source=');
-const SRC = getCharCodes(' src=');
-const START = getCharCodes(' start=');
-const STOP = getCharCodes(' stop=');
-const SYSTEM = getCharCodes(' system=');
-const TYPE = getCharCodes(' type=');
-const UNITS = getCharCodes(' units=');
-const WIDTH = getCharCodes(' width=');
+const CHANNEL = /* @__PURE__ */ getCharCodes(' channel=');
+const GUEST = /* @__PURE__ */ getCharCodes(' guest=');
+const HEIGHT = /* @__PURE__ */ getCharCodes(' height=');
+const ID = /* @__PURE__ */ getCharCodes(' id=');
+const LANG = /* @__PURE__ */ getCharCodes(' lang=');
+const ORIENT = /* @__PURE__ */ getCharCodes(' orient=');
+const REVIEWER = /* @__PURE__ */ getCharCodes(' reviewer=');
+const ROLE = /* @__PURE__ */ getCharCodes(' role=');
+const SIZE = /* @__PURE__ */ getCharCodes(' size=');
+const SOURCE = /* @__PURE__ */ getCharCodes(' source=');
+const SRC = /* @__PURE__ */ getCharCodes(' src=');
+const START = /* @__PURE__ */ getCharCodes(' start=');
+const STOP = /* @__PURE__ */ getCharCodes(' stop=');
+const SYSTEM = /* @__PURE__ */ getCharCodes(' system=');
+const TYPE = /* @__PURE__ */ getCharCodes(' type=');
+const UNITS = /* @__PURE__ */ getCharCodes(' units=');
+const WIDTH = /* @__PURE__ */ getCharCodes(' width=');
 
-const YES_TEXT = getCharCodes('>yes');
-const NO_TEXT = getCharCodes('>no');
+const YES_TEXT = /* @__PURE__ */ getCharCodes('>yes');
+const NO_TEXT = /* @__PURE__ */ getCharCodes('>no');
 
 // The first character of the name of the tag that skipToNextTag stopped on, or 0 when
 // it stopped on something else
@@ -1047,7 +1048,7 @@ function appendToList(existing: unknown, list: unknown[]): unknown[] {
   return existing;
 }
 
-const NOT_ONLY_TEXT = Symbol('not only text');
+const NOT_ONLY_TEXT = /* @__PURE__ */ Symbol('not only text');
 
 // Reads `>text</name>` at the position and returns the text, or undefined when it is
 // empty. Returns NOT_ONLY_TEXT and leaves the position alone when something else is there.
@@ -1744,51 +1745,70 @@ function readTv(rule: TagRule): unknown {
   }
 }
 
-// An element with no usual reader of its own is read by the generic reader
-for (const rule of tagRules) {
-  rule.read = parseAnyElement;
-}
+let readersAttached = false;
 
-for (const rule of [
-  displayNameRule,
-  titleRule,
-  subTitleRule,
-  descRule,
-  categoryRule,
-  keywordRule,
-  countryRule,
-  languageRule,
-  origLanguageRule,
-]) {
-  rule.read = readLangText;
-}
+// Gives every rule its reader. This runs at the first parse and not when the module
+// loads, so a bundler can leave the parser out of an application that only writes.
+function attachReaders(): void {
+  // An element with no usual reader of its own is read by the generic reader
+  for (const rule of getTagRules()) {
+    rule.read = parseAnyElement;
+  }
 
-for (const rule of [aspectRule, qualityRule, stereoRule, valueRule]) {
-  rule.read = readScalar;
-}
+  for (const rule of [
+    displayNameRule,
+    titleRule,
+    subTitleRule,
+    descRule,
+    categoryRule,
+    keywordRule,
+    countryRule,
+    languageRule,
+    origLanguageRule,
+  ]) {
+    rule.read = readLangText;
+  }
 
-for (const rule of peopleRules) {
-  rule.read = readPerson;
-}
+  for (const rule of [aspectRule, qualityRule, stereoRule, valueRule]) {
+    rule.read = readScalar;
+  }
 
-dateRule.read = readDate;
-presentRule.read = readYesOrNo;
-colourRule.read = readYesOrNo;
-urlRule.read = readSystemText;
-episodeNumRule.read = readSystemText;
-lengthRule.read = readLength;
-iconRule.read = readIcon;
-imageRule.read = readImage;
-reviewRule.read = readReview;
-creditsRule.read = readCredits;
-videoRule.read = readVideo;
-audioRule.read = readAudio;
-subtitlesRule.read = readSubtitles;
-ratingRule.read = readRating;
-starRatingRule.read = readRating;
-channelRule.read = readChannel;
-programmeRule.read = readProgramme;
-tvRule.read = readTv;
+  for (const rule of [
+    directorRule,
+    actorRule,
+    writerRule,
+    adapterRule,
+    producerRule,
+    composerRule,
+    editorRule,
+    presenterRule,
+    commentatorRule,
+    guestRule,
+  ]) {
+    rule.read = readPerson;
+  }
+
+  dateRule.read = readDate;
+  presentRule.read = readYesOrNo;
+  colourRule.read = readYesOrNo;
+  urlRule.read = readSystemText;
+  episodeNumRule.read = readSystemText;
+  lengthRule.read = readLength;
+  iconRule.read = readIcon;
+  imageRule.read = readImage;
+  reviewRule.read = readReview;
+  creditsRule.read = readCredits;
+  videoRule.read = readVideo;
+  audioRule.read = readAudio;
+  subtitlesRule.read = readSubtitles;
+  ratingRule.read = readRating;
+  starRatingRule.read = readRating;
+  channelRule.read = readChannel;
+  programmeRule.read = readProgramme;
+  tvRule.read = readTv;
+
+  readersAttached = true;
+}
 
 /**
  * Parses an XMLTV string into an `Xmltv` object
@@ -1797,6 +1817,10 @@ tvRule.read = readTv;
  * @throws If a tag is closed by the wrong close tag, or the input ends inside an element
  */
 export function parse(xml: string): Xmltv {
+  if (!readersAttached) {
+    attachReaders();
+  }
+
   input = xml;
   codes = copyInput(xml);
   position = 0;

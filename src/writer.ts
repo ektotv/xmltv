@@ -83,8 +83,8 @@ function escaper(special: RegExp) {
   };
 }
 
-const escapeText = escaper(/[&<>]/g);
-const escapeAttribute = escaper(/[&<>"]/g);
+const escapeText = /* @__PURE__ */ escaper(/[&<>]/g);
+const escapeAttribute = /* @__PURE__ */ escaper(/[&<>"]/g);
 
 // The output is built in one module variable. Appending to it is faster than
 // returning a string from every function and joining them.

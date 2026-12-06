@@ -11,23 +11,42 @@ import { DOUBLE_QUOTE, LESS_THAN, SINGLE_QUOTE } from './characters.ts';
 // number of entries ahead (20 for a timestamp) can do so near the end of the input.
 const PADDING = 64;
 
-export const EMPTY_INPUT = new Uint16Array(0);
+// How many characters are encoded at a time when there is no Buffer
+const PIECE_LENGTH = 65536;
+
+export const EMPTY_INPUT = /* @__PURE__ */ new Uint16Array(0);
 
 // A Buffer copies the string much faster than a loop does. The bytes it writes are only
 // the same as the character codes on a little endian machine.
-const hasBuffer = typeof Buffer === 'function' && new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
-const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+function canCopyWithBuffer(): boolean {
+  return typeof Buffer === 'function' && new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+}
+
+function createEncoder(): TextEncoder | null {
+  return typeof TextEncoder === 'function' ? new TextEncoder() : null;
+}
+
+// A character takes at most three bytes in UTF-8 for each UTF-16 code
+function createPieceBytes(): Uint8Array {
+  return new Uint8Array(PIECE_LENGTH * 3);
+}
+
+function createWordView(bytes: Uint8Array): Uint32Array {
+  return new Uint32Array(bytes.buffer);
+}
+
+// These calls are marked as having no other effect, so a bundler can leave them out of
+// an application that does not parse
+const hasBuffer = /* @__PURE__ */ canCopyWithBuffer();
+const encoder = /* @__PURE__ */ createEncoder();
 
 // A small input is copied into memory that is kept between parses, which saves an allocation
 const SMALL_INPUT = 16384;
-const smallCodes = new Uint16Array(SMALL_INPUT + PADDING);
+const smallCodes = /* @__PURE__ */ new Uint16Array(SMALL_INPUT + PADDING);
 let smallBytes: Buffer | undefined;
 
-// How many characters are encoded at a time when there is no Buffer
-const PIECE_LENGTH = 65536;
-// A character takes at most three bytes in UTF-8 for each UTF-16 code
-const pieceBytes = new Uint8Array(PIECE_LENGTH * 3);
-const pieceWords = new Uint32Array(pieceBytes.buffer);
+const pieceBytes = /* @__PURE__ */ createPieceBytes();
+const pieceWords = /* @__PURE__ */ createWordView(pieceBytes);
 const HIGH_BITS = 0x80808080;
 const REPLACEMENT_CHARACTER = 0xfffd;
 // A run of ASCII shorter than this is copied by a loop, which is faster than a call
