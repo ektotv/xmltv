@@ -187,7 +187,12 @@ describe('Malformed XML', () => {
     ['<tv><channel id="1"><lcn>5', 'Unexpected end of input (expected </lcn>)'],
     ['<tv><channel id="1"><lcn a="1"', 'Unexpected end of input (expected </lcn>)'],
     ['<tv>', 'Unexpected end of input (expected </tv>)'],
-    ['<tv><channel id="1"></channel', 'Unexpected close tag </channel> (expected </channel>)'],
+    ['<tv><channel id="1"></channel', 'Unexpected end of input (expected </channel>)'],
+    ['<tv></', 'Unexpected end of input (expected </tv>)'],
+    ['<tv><channel id="1"><', 'Unexpected end of input (expected </channel>)'],
+    ['<tv><channel id="1"><lcn>5<', 'Unexpected end of input (expected </lcn>)'],
+    ['<tv><channel id="1"><displ', 'Unexpected end of input (expected </channel>)'],
+    ['<', 'Unexpected end of input'],
   ])('throws when the input ends inside an element: %s', (xml, message) => {
     expect(() => parseXmltv(xml)).toThrowError(message);
   });
@@ -665,7 +670,7 @@ describe('Elements that are not written the usual way', () => {
     expect(() => parseXmltv('<tv><programme start="20220331180000 +0000"')).toThrowError(
       'Unexpected end of input (expected </programme>)',
     );
-    expect(() => parseXmltv('<tv><programme><')).toThrowError('Unexpected end of input (expected </>)');
+    expect(() => parseXmltv('<tv><programme><')).toThrowError('Unexpected end of input (expected </programme>)');
   });
 
   test('gives the same result when there is no Buffer to copy the input with', async () => {

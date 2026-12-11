@@ -107,6 +107,14 @@ function fail(message: string, index: number): never {
   throw new Error(`${message} at ${describePosition(index)}`);
 }
 
+// Throws when the input ends inside the open tag of a child of `openElement`, naming the
+// element that is still open
+function failAtEndOfInput(openElement: string): void {
+  if (position >= inputLength) {
+    fail(`Unexpected end of input (expected </${openElement}>)`, inputLength);
+  }
+}
+
 // Returns "line L, column C" for an index in the input
 function describePosition(index: number): string {
   let line = 1;
@@ -541,9 +549,12 @@ function readAnyCloseTag(tagStart: number, name: string): void {
   const nameEnd = tagStart + 2 + name.length;
   const end = input.indexOf('>', tagStart + 2);
 
-  if (end === -1 || !input.startsWith(name, tagStart + 2) || (nameEnd !== end && input.charCodeAt(nameEnd) > SPACE)) {
-    const closeEnd = end === -1 ? inputLength : end;
-    fail(`Unexpected close tag </${input.substring(tagStart + 2, closeEnd).trim()}> (expected </${name}>)`, closeEnd);
+  if (end === -1) {
+    fail(`Unexpected end of input (expected </${name}>)`, inputLength);
+  }
+
+  if (!input.startsWith(name, tagStart + 2) || (nameEnd !== end && input.charCodeAt(nameEnd) > SPACE)) {
+    fail(`Unexpected close tag </${input.substring(tagStart + 2, end).trim()}> (expected </${name}>)`, end);
   }
 
   position = end + 1;
@@ -682,6 +693,7 @@ function parseExtra(name: string): XmltvExtraElement {
 
     position = tagStart + 1;
     skipName();
+    failAtEndOfInput(name);
 
     if (extraDepth === MAX_EXTRA_DEPTH) {
       fail(`Elements are nested more than ${MAX_EXTRA_DEPTH} deep`, tagStart);
@@ -824,6 +836,7 @@ function readChildElement(rule: TagRule, out: ParsedObject | null): ParsedObject
       }
     }
   } else {
+    failAtEndOfInput(rule.name);
     const extra = parseExtra(input.substring(nameStart, position));
 
     if (rule.keepsExtra) {
@@ -2061,6 +2074,10 @@ export function parse(xml: string): Xmltv {
           const xmltv = tvRule.read(tvRule) as Xmltv;
           warnAboutContentAfterTv();
           return xmltv;
+        }
+
+        if (position >= inputLength) {
+          fail('Unexpected end of input', inputLength);
         }
 
         parseExtra(input.substring(nameStart, position));
