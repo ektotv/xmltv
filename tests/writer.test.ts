@@ -222,6 +222,55 @@ describe('Content that is not in the XMLTV DTD', () => {
     expect(writeXmltv(guide, { extensions: false })).not.toContain(' x="1"');
   });
 
+  test('writes the text and child elements of an unknown element in order', () => {
+    const channel = (note: string) =>
+      `${header}<tv><channel id="a"><display-name>A</display-name><note>${note}</note></channel></tv>`;
+
+    for (const note of ['before<b/>after', '<b/>after', 'Hello <b>world</b>!', 'a &amp; &lt;b&gt; <i/> c']) {
+      expect(writeXmltv(parseXmltv(channel(note)))).toEqual(channel(note));
+    }
+  });
+
+  test('keeps an unknown element with text and child elements on one line when indented', () => {
+    const xml = writeXmltv(
+      {
+        channels: [
+          {
+            id: 'a',
+            displayName: [{ value: 'A' }],
+            extra: [
+              { name: 'note', children: ['Hello ', { name: 'b', value: 'world' }, '!'] },
+              { name: 'list', children: [{ name: 'item', value: '1' }] },
+            ],
+          },
+        ],
+      },
+      { indent: ' ' },
+    );
+
+    expect(xml).toContain('\n  <note>Hello <b>world</b>!</note>\n  <list>\n   <item>1</item>\n  </list>\n');
+  });
+
+  test('skips an unknown element whose text or children have the wrong type', () => {
+    const messages = (extra: unknown) => {
+      const found: string[] = [];
+      writeXmltv({ channels: [{ id: 'a', displayName: [{ value: 'A' }], extra }] } as Xmltv, {
+        onInvalid: (problems) => found.push(...problems.map((problem) => problem.message)),
+      });
+      return found;
+    };
+
+    expect(messages([{ name: 'n', value: 5 }])).toEqual([
+      'Skipped channels[0]: extra.value must be a string, got number',
+    ]);
+    expect(messages([{ name: 'n', children: 'x' }])).toEqual([
+      'Skipped channels[0]: extra.children must be an array, got string',
+    ]);
+    expect(messages([{ name: 'n', children: [5] }])).toEqual([
+      'Skipped channels[0]: extra.children must be an object, got number',
+    ]);
+  });
+
   test('writes role and guest of people other than actors only as extensions', () => {
     const xml =
       `${header}<tv><programme start="20220331180000 +0000" channel="a"><title>T</title>` +

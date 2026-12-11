@@ -567,6 +567,13 @@ function parseExtra(name: string): XmltvExtraElement {
     setOwnProperty(extra.attributes, attributeName, readAttributeValue() ?? '');
   }
 
+  // The text since the last child element is read the way parseContent reads it. When the
+  // element has child elements, each run of text between them is kept as written.
+  let text: string | undefined;
+  let spaceBeforeText = '';
+  let spaceAfterText = '';
+  let children: (XmltvExtraElement | string)[] | undefined;
+
   for (;;) {
     const tagStart = findLessThan(position);
 
@@ -574,11 +581,25 @@ function parseExtra(name: string): XmltvExtraElement {
       fail(`Unexpected end of input (expected </${name}>)`, inputLength);
     }
 
-    if (tagStart > position && extra.value === undefined) {
-      const text = input.substring(position, tagStart).trim();
+    if (tagStart > position) {
+      let start = position;
+      let end = tagStart;
 
-      if (text !== '') {
-        extra.value = text.indexOf('&') === -1 ? text : decodeXmlEntities(text);
+      while (end > start && codes[end - 1] <= SPACE) {
+        end--;
+      }
+      if (text === undefined) {
+        while (start < end && codes[start] <= SPACE) {
+          start++;
+        }
+        spaceBeforeText += input.substring(position, start);
+      }
+
+      if (start < end) {
+        text = (text === undefined ? '' : text + spaceAfterText) + readDecodedText(start, end);
+        spaceAfterText = input.substring(end, tagStart);
+      } else if (text !== undefined) {
+        spaceAfterText += input.substring(position, tagStart);
       }
     }
 
@@ -586,14 +607,27 @@ function parseExtra(name: string): XmltvExtraElement {
 
     if (code === SLASH) {
       readAnyCloseTag(tagStart, name);
+
+      if (children === undefined) {
+        if (text !== undefined) {
+          extra.value = text;
+        }
+      } else {
+        if (text !== undefined) {
+          children.push(spaceBeforeText + text + spaceAfterText);
+        }
+        extra.children = children;
+      }
+
       return extra;
     }
 
     if (code === EXCLAMATION || code === QUESTION) {
       const cdata = skipSpecial(tagStart, code);
 
-      if (cdata !== undefined && extra.value === undefined) {
-        extra.value = cdata;
+      if (cdata !== undefined) {
+        text = (text === undefined ? '' : text + spaceAfterText) + cdata;
+        spaceAfterText = '';
       }
 
       continue;
@@ -610,11 +644,21 @@ function parseExtra(name: string): XmltvExtraElement {
     const child = parseExtra(input.substring(nameStart, position));
     extraDepth--;
 
-    if (extra.children === undefined) {
-      extra.children = createList(child);
+    if (children === undefined) {
+      children =
+        text === undefined
+          ? createList<XmltvExtraElement | string>(child)
+          : createList<XmltvExtraElement | string>(spaceBeforeText + text + spaceAfterText, child);
     } else {
-      extra.children.push(child);
+      if (text !== undefined) {
+        children.push(spaceBeforeText + text + spaceAfterText);
+      }
+      children.push(child);
     }
+
+    text = undefined;
+    spaceBeforeText = '';
+    spaceAfterText = '';
   }
 }
 

@@ -517,7 +517,14 @@ console.log(guide.channels[0].extraAttributes); // { uniqueID: 'u1' }
 console.log(guide.channels[0].extra); // [{ name: 'lcn', value: '5' }]
 ```
 
-An extra element can have `attributes`, a text `value` and `children`, which are extra elements too.
+An extra element can have `attributes`. An element that holds only text has it in `value`. An element that holds other elements has `children`, which lists the child elements and the text between them in the order they appear:
+
+```typescript
+// <note>Hello <b>world</b>!</note>
+{ name: 'note', children: ['Hello ', { name: 'b', value: 'world' }, '!'] }
+```
+
+Whitespace between child elements, such as indentation, is left out.
 
 `extra` is kept on `tv`, `channel`, `programme`, `credits`, the people in the credits, `video`, `audio`, `subtitles`, `rating` and `star-rating`. Unknown children of other elements are dropped.
 

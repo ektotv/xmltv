@@ -301,14 +301,47 @@ describe('Content that is not in the XMLTV DTD', () => {
             {
               name: 'crid',
               attributes: { type: 'series' },
-              value: 'abc',
-              children: [{ name: 'part', attributes: { n: '1' }, value: 'one & two' }, { name: 'live' }],
+              children: ['abc', { name: 'part', attributes: { n: '1' }, value: 'one & two' }, { name: 'live' }],
             },
           ],
         },
       ],
       extra: [{ name: 'source' }],
     });
+  });
+
+  test('keeps the text and child elements of an unknown element in order', () => {
+    const extra = (inner: string) =>
+      parseXmltv(`<tv><channel id="1"><note>${inner}</note></channel></tv>`).channels?.[0].extra?.[0];
+
+    expect(extra('before<b/>after')).toEqual({ name: 'note', children: ['before', { name: 'b' }, 'after'] });
+    expect(extra('<b/>after')).toEqual({ name: 'note', children: [{ name: 'b' }, 'after'] });
+    expect(extra('Hello <b>world</b>!')).toEqual({
+      name: 'note',
+      children: ['Hello ', { name: 'b', value: 'world' }, '!'],
+    });
+    expect(extra('a &amp; <!-- c --><![CDATA[<b>]]> <i/> c')).toEqual({
+      name: 'note',
+      children: ['a & <b> ', { name: 'i' }, ' c'],
+    });
+  });
+
+  test('leaves out the whitespace between the child elements of an unknown element', () => {
+    expect(
+      parseXmltv('<tv><channel id="1">\n  <note>\n    <a>1</a>\n    <b>2</b>\n  </note>\n</channel></tv>').channels?.[0]
+        .extra,
+    ).toEqual([
+      {
+        name: 'note',
+        children: [
+          { name: 'a', value: '1' },
+          { name: 'b', value: '2' },
+        ],
+      },
+    ]);
+    expect(parseXmltv('<tv><channel id="1"><note>  x  </note></channel></tv>').channels?.[0].extra).toEqual([
+      { name: 'note', value: 'x' },
+    ]);
   });
 
   test('skips comments and keeps CDATA text inside an unknown element', () => {

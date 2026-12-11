@@ -2,19 +2,28 @@
  * An element that is not in the XMLTV DTD, kept so that it can be written back.
  *
  * @example
- * // <crid type="series">abc<part>1</part></crid>
+ * // <lcn>5</lcn>
+ * { name: 'lcn', value: '5' }
+ *
+ * // <crid type="series">abc<part>1</part> def</crid>
  * {
  *   name: 'crid',
  *   attributes: { type: 'series' },
- *   value: 'abc',
- *   children: [{ name: 'part', value: '1' }],
+ *   children: ['abc', { name: 'part', value: '1' }, ' def'],
  * }
  */
 export type XmltvExtraElement = {
   name: string;
   attributes?: Record<string, string>;
+  /**
+   * The text of an element that has no child elements, without the whitespace around it
+   */
   value?: string;
-  children?: XmltvExtraElement[];
+  /**
+   * The child elements and the text between them, in the order they appear. Text that is
+   * only whitespace, such as indentation, is left out.
+   */
+  children?: (XmltvExtraElement | string)[];
 };
 
 /**

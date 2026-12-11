@@ -919,31 +919,59 @@ function writeExtraElement(element: XmltvExtraElement): void {
 
   const children = element.children;
   const value = element.value;
-  if (value === undefined && children === undefined) {
+  if (value !== undefined && typeof value !== 'string') {
+    invalid('extra.value', 'a string', value);
+  }
+  if (children !== undefined) {
+    isList('extra.children', children);
+  }
+  if (value === undefined && (children === undefined || children.length === 0)) {
     addMarkup(attributes !== undefined ? EMPTY_TAG_END : names.empty);
     return;
   }
 
   addMarkup(attributes !== undefined ? TAG_END : names.open);
-  if (value !== undefined) {
-    // Text and elements together stay on one line
+  if (value !== undefined || hasText(children)) {
+    // Text and elements together stay on one line, so the text does not change
     const outerLine = line;
     line = undefined;
-    writeValue(escapeText(value));
-    if (children !== undefined) {
-      for (let i = 0; i < children.length; i++) {
-        writeExtraElement(children[i]);
-      }
+    if (value !== undefined) {
+      writeValue(escapeText(value));
     }
+    writeExtraChildren(children);
     line = outerLine;
-  } else if (children !== undefined) {
+  } else {
     const linesBefore = openContainer();
-    for (let i = 0; i < children.length; i++) {
-      writeExtraElement(children[i]);
-    }
+    writeExtraChildren(children);
     closeContainer(linesBefore);
   }
   addMarkup(names.close);
+}
+
+function hasText(children: (XmltvExtraElement | string)[] | undefined): boolean {
+  if (children !== undefined) {
+    for (let i = 0; i < children.length; i++) {
+      if (typeof children[i] === 'string') {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function writeExtraChildren(children: (XmltvExtraElement | string)[] | undefined): void {
+  if (children === undefined) {
+    return;
+  }
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    if (typeof child === 'string') {
+      writeValue(escapeText(child));
+    } else {
+      isObject('extra.children', child);
+      writeExtraElement(child);
+    }
+  }
 }
 
 function writeExtraElements(list: XmltvExtraElement[] | undefined): void {
