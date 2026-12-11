@@ -953,6 +953,9 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
     }
 
     out = {};
+  } else if (kind === FLAG_WHEN_EMPTY) {
+    // An empty <premiere> with attributes keeps them, and the empty text makes it writable
+    out.value = '';
   }
 
   if (kind === EPISODE_NUM && out.system === undefined) {

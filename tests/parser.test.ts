@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
-import { parseXmltv } from '../src/main.ts';
+import { parseXmltv, writeXmltv } from '../src/main.ts';
 import { xmltvTimestampToUtcDate } from '../src/utils.ts';
 
 const read = (file: string) => fs.readFileSync(`./tests/fixtures/${file}`, { encoding: 'utf-8' });
@@ -272,6 +272,15 @@ describe('Elements that differ from a plain text element', () => {
 
     expect(parsed.programmes?.[0].premiere).toBe(true);
     expect(parsed.programmes?.[0].lastChance).toBe(true);
+  });
+
+  test('keeps the attributes of an empty premiere or last-chance, with empty text so it can be written', () => {
+    const xml = programme('<premiere lang="en"/><last-chance x="1"></last-chance>');
+    const parsed = parseXmltv(xml);
+
+    expect(parsed.programmes?.[0].premiere).toEqual({ lang: 'en', value: '' });
+    expect(parsed.programmes?.[0].lastChance).toEqual({ extraAttributes: { x: '1' }, value: '' });
+    expect(writeXmltv(parsed)).toContain('<premiere lang="en"></premiere><last-chance x="1"></last-chance>');
   });
 
   test('keeps the text and language of a premiere or last-chance', () => {
