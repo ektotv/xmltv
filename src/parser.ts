@@ -1085,7 +1085,7 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
   if (requires !== null) {
     for (let i = 0; i < requires.length; i++) {
       if (out[requires[i]] === undefined) {
-        return undefined;
+        return rule === channelRule ? dropChannel(out) : undefined;
       }
     }
   }
@@ -1909,6 +1909,42 @@ function readRating(rule: TagRule): unknown {
   }
 }
 
+// The ids of the channels that were left out, so that their programmes are left out too
+const droppedChannelIds = /* @__PURE__ */ new Set<string>();
+
+// Notes the id of a channel that is left out, and returns undefined for it
+function dropChannel(channel: ParsedObject): undefined {
+  const id = channel.id;
+  if (typeof id === 'string') {
+    droppedChannelIds.add(id);
+  }
+  return undefined;
+}
+
+// Leaves out the programmes for a channel that was left out, unless another channel with
+// the same id was kept. The writer does the same with a channel it cannot write.
+function leaveOutProgrammesOfDroppedChannels(xmltv: Xmltv): void {
+  const programmes = xmltv.programmes;
+  if (programmes === undefined) {
+    return;
+  }
+
+  const keptIds = new Set<string>();
+  for (const channel of xmltv.channels ?? []) {
+    keptIds.add(channel.id);
+  }
+
+  const kept = programmes.filter(
+    (programme) => !droppedChannelIds.has(programme.channel) || keptIds.has(programme.channel),
+  );
+
+  if (kept.length === 0) {
+    delete xmltv.programmes;
+  } else if (kept.length !== programmes.length) {
+    xmltv.programmes = kept;
+  }
+}
+
 function readChannel(rule: TagRule): unknown {
   const out: ParsedObject = {};
 
@@ -1917,7 +1953,7 @@ function readChannel(rule: TagRule): unknown {
   }
 
   if (!finishOpenTag(rule, out)) {
-    return undefined;
+    return dropChannel(out);
   }
 
   for (;;) {
@@ -1935,7 +1971,7 @@ function readChannel(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out.id === undefined || out.displayName === undefined ? undefined : out;
+      return out.id === undefined || out.displayName === undefined ? dropChannel(out) : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
@@ -2185,6 +2221,7 @@ export function parse(xml: string): Xmltv {
   extraDepth = 0;
   pendingEnd = 0;
   nextAmpersand = -1;
+  droppedChannelIds.clear();
 
   try {
     for (;;) {
@@ -2208,6 +2245,9 @@ export function parse(xml: string): Xmltv {
           // The rules build the object in the shape of the `Xmltv` type, which TypeScript cannot check
           const xmltv = tvRule.read(tvRule) as Xmltv;
           warnAboutContentAfterTv();
+          if (droppedChannelIds.size !== 0) {
+            leaveOutProgrammesOfDroppedChannels(xmltv);
+          }
           return xmltv;
         }
 
@@ -2224,5 +2264,6 @@ export function parse(xml: string): Xmltv {
     codes = EMPTY_INPUT;
     pending.length = 0;
     extraNames.fill('');
+    droppedChannelIds.clear();
   }
 }

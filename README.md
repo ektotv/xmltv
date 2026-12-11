@@ -586,7 +586,7 @@ parseXmltv('<tv><channel></tv>');
 `parseXmltv` does not throw for a value it cannot read. It leaves the value out or changes it, so that every object it returns can be written and reads back the same:
 
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
-- A channel with no `id` or display name, or a programme with no `start`, `channel` or title, is left out, because the DTD requires them.
+- A channel with no `id` or display name, or a programme with no `start`, `channel` or title, is left out, because the DTD requires them. The programmes of a channel that is left out are left out too, unless another channel with the same id is kept.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
 - A timestamp must be in the years 1800 to 9999 in UTC, so its year has four digits and starts with at least 18. Any other timestamp is left out. A guide covers the near past and future, and the oldest dates it needs are when a film was made.
 - An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.

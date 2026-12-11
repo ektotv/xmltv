@@ -791,6 +791,32 @@ describe('Values that are converted in place', () => {
     });
   });
 
+  test('leaves out the programmes of a channel it leaves out, unless another channel with that id is kept', () => {
+    const programmes = (channels: string, programmesFirst = false) => {
+      const list =
+        '<programme start="2022" channel="a"><title>A</title></programme>' +
+        '<programme start="2022" channel="b"><title>B</title></programme>' +
+        '<programme start="2022" channel="elsewhere"><title>E</title></programme>';
+      return parseXmltv(`<tv>${programmesFirst ? list + channels : channels + list}</tv>`).programmes?.map(
+        (programme) => programme.channel,
+      );
+    };
+
+    expect(
+      programmes('<channel id="a"><display-name/></channel><channel id="b"><display-name>B</display-name></channel>'),
+    ).toEqual(['b', 'elsewhere']);
+    expect(programmes('<channel id="a"/>', true)).toEqual(['b', 'elsewhere']);
+    expect(programmes('<channel\nid="a"><icon src="x"/></channel>')).toEqual(['b', 'elsewhere']);
+    expect(
+      programmes('<channel id="a"><display-name/></channel><channel id="a"><display-name>A</display-name></channel>'),
+    ).toEqual(['a', 'b', 'elsewhere']);
+    expect(programmes('<channel><display-name>No id</display-name></channel>')).toEqual(['a', 'b', 'elsewhere']);
+    expect(programmes('<channel id="a"/><channel id="b"/>')).toEqual(['elsewhere']);
+    expect(
+      parseXmltv('<tv><channel id="a"/><programme start="2022" channel="a"><title>A</title></programme></tv>'),
+    ).toEqual({});
+  });
+
   test('leaves out a value outside the list the DTD gives for an attribute', () => {
     const read = parseXmltv(
       programme(
