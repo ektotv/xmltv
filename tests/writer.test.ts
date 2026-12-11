@@ -255,7 +255,7 @@ describe('Content that is not in the XMLTV DTD', () => {
     const messages = (extra: unknown) => {
       const found: string[] = [];
       writeXmltv({ channels: [{ id: 'a', displayName: [{ value: 'A' }], extra }] } as Xmltv, {
-        onInvalid: (problems) => found.push(...problems.map((problem) => problem.message)),
+        onInvalid: (problems) => found.push(...problems.map((problem) => withoutProgrammesNote(problem.message))),
       });
       return found;
     };
@@ -322,10 +322,16 @@ describe('Content that is not in the XMLTV DTD', () => {
   });
 });
 
+// The reason a channel is skipped, without the note that its programmes are left out too
+const withoutProgrammesNote = (message: string) =>
+  message.replace(/ \(programmes for channel .* are left out too\)$/, '');
+
 describe('Extensions that would make the XML invalid', () => {
   const problems = (xmltv: unknown) => {
     const messages: string[] = [];
-    const xml = writeXmltv(xmltv as Xmltv, { onInvalid: (batch) => messages.push(...batch.map((p) => p.message)) });
+    const xml = writeXmltv(xmltv as Xmltv, {
+      onInvalid: (batch) => messages.push(...batch.map((p) => withoutProgrammesNote(p.message))),
+    });
     return { xml, messages };
   };
   const channel = (fields: object) => problems({ channels: [{ id: 'a', displayName: [{ value: 'A' }], ...fields }] });
@@ -731,8 +737,32 @@ describe('Skipping channels and programmes that cannot be written', () => {
     expect(calls[0][0]).toEqual({
       section: 'channels',
       index: 1,
-      message: 'Skipped channels[1]: displayName must be an array, got string',
+      message:
+        'Skipped channels[1]: displayName must be an array, got string (programmes for channel "b" are left out too)',
     });
+  });
+
+  test('the programmes of a skipped channel are left out without a report of their own', () => {
+    const { xml, calls } = collect({
+      channels: [
+        { id: 'a', displayName: [{ value: 'A' }] },
+        { id: 'b', displayName: [] },
+        { id: 7 as never, displayName: [{ value: 'C' }] },
+      ],
+      programmes: [good('a'), good('b'), good('7'), { ...good('b'), title: 'bad' as never }, good('a')],
+    });
+
+    expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['a', 'a']);
+    expect(calls.flat().map((problem) => problem.message)).toEqual([
+      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array (programmes for channel "b" are left out too)',
+      'Skipped channels[2]: id must be a string, got number (programmes for channel "7" are left out too)',
+    ]);
+  });
+
+  test('a programme for a channel the guide does not have is still written', () => {
+    const { xml } = collect({ channels: [], programmes: [good('elsewhere')] });
+
+    expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['elsewhere']);
   });
 
   test('onInvalid is not called when every item is valid', () => {

@@ -1770,11 +1770,26 @@ function reporter(options: WriteXmltvOptions | undefined) {
   return { add, flush };
 }
 
+// The id of a channel that is left out, when it has one that a programme can refer to
+function readChannelId(channel: unknown): string | undefined {
+  if (typeof channel !== 'object' || channel === null || !('id' in channel)) {
+    return undefined;
+  }
+  const id = channel.id;
+  return typeof id === 'string' || typeof id === 'number' ? String(id) : undefined;
+}
+
+function readProgrammeChannel(programme: unknown): unknown {
+  return typeof programme === 'object' && programme !== null && 'channel' in programme ? programme.channel : undefined;
+}
+
 function writeItems<T>(
   section: XmltvWriteProblem['section'],
   list: T[],
   writeItem: (item: T) => void,
   report: (problem: XmltvWriteProblem) => void,
+  // Returns true for an item that is left out without a report
+  isLeftOut?: (item: T) => boolean,
 ): void {
   const lengthBefore = finished.length + out.length;
   const lineBefore = line;
@@ -1782,6 +1797,9 @@ function writeItems<T>(
   let isLargeGuide = false;
 
   for (let index = 0; index < list.length; index++) {
+    if (isLeftOut !== undefined && isLeftOut(list[index])) {
+      continue;
+    }
     // Strings cannot change, so keeping the old ones is enough to undo a partly written item
     const before = out;
     const pendingBefore = pending;
@@ -1869,16 +1887,33 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
     addMarkup(TAG_END);
     const linesBefore = openContainer();
 
+    // The programmes of a channel that is left out are left out too, so that no
+    // programme refers to a channel the guide does not have
+    const skippedChannelIds = new Set<string>();
+
     const channels = xmltv.channels;
     if (channels !== undefined) {
       isList('channels', channels);
-      writeItems('channels', channels, writeChannel, problems.add);
+      writeItems('channels', channels, writeChannel, (problem) => {
+        const id = readChannelId(channels[problem.index]);
+        if (id !== undefined) {
+          skippedChannelIds.add(id);
+          problem.message += ` (programmes for channel ${JSON.stringify(id)} are left out too)`;
+        }
+        problems.add(problem);
+      });
     }
 
     const programmes = xmltv.programmes;
     if (programmes !== undefined) {
       isList('programmes', programmes);
-      writeItems('programmes', programmes, writeProgramme, problems.add);
+      if (skippedChannelIds.size === 0) {
+        writeItems('programmes', programmes, writeProgramme, problems.add);
+      } else {
+        writeItems('programmes', programmes, writeProgramme, problems.add, (programme) =>
+          skippedChannelIds.has(String(readProgrammeChannel(programme))),
+        );
+      }
     }
 
     writeExtraElements(xmltv.extra);

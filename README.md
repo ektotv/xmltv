@@ -587,6 +587,8 @@ It also leaves out a channel or programme that breaks one of these rules from th
 
 These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
 
+When a channel is left out, the programmes for it are left out too, so that no programme refers to a channel the guide does not have. Only the channel is reported, and its message says that its programmes were left out.
+
 By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself.
 
 ```typescript
