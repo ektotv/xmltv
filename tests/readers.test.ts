@@ -24,8 +24,14 @@ const usual: Form = { gap: ' ', beforeEnd: '', between: '', quote: '"', reversed
 
 // The second copy of an element that is stored as a list gets different values, so that the
 // order of the list is checked
-function getAttributeValue(name: string, copy: number): string {
+function getAttributeValue(element: string, name: string, copy: number): string {
   const convert = attributeConverters[name];
+  // An attribute with a list of values the DTD allows gets one from the list
+  const allowed = definitions[element].allowed?.[name];
+
+  if (allowed !== undefined) {
+    return String(allowed[copy - 1]);
+  }
 
   if (convert === TIMESTAMP) {
     return '20220331180000 +0100';
@@ -53,7 +59,7 @@ function getText(name: string, copy: number): string {
 function writeElement(name: string, form: Form, empty: boolean, copy = 1): string {
   const definition = definitions[name];
   const attributes = (definition.attributes ?? []).map(
-    (attribute) => `${form.gap}${attribute}=${form.quote}${getAttributeValue(attribute, copy)}${form.quote}`,
+    (attribute) => `${form.gap}${attribute}=${form.quote}${getAttributeValue(name, attribute, copy)}${form.quote}`,
   );
   // An element that is stored as a list is written twice
   const childGroups = (definition.children ?? []).map((child) =>
@@ -118,7 +124,7 @@ describe('The readers for the usual form and the general reader', () => {
     ]);
     expect(programme?.review?.[1]).toEqual({
       value: 'review <text> 2',
-      type: 'type & value 2',
+      type: 'url',
       source: 'source & value 2',
       reviewer: 'reviewer & value 2',
       lang: 'lang & value 2',

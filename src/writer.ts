@@ -1,3 +1,4 @@
+import { IMAGE_SIZES, IMAGE_TYPES, LENGTH_UNITS, REVIEW_TYPES, SUBTITLES_TYPES } from './dtdValues.ts';
 import type {
   Xmltv,
   XmltvActor,
@@ -14,6 +15,9 @@ import type {
   XmltvUrl,
 } from './types.ts';
 import { dateToXmltvUtcTimestamp } from './utils.ts';
+
+// The orientations the DTD allows, after lower case is written in upper case
+const DTD_ORIENTATIONS: readonly string[] = ['P', 'L'];
 
 /**
  * The writer has one function for each kind of element. Each one reads the fields
@@ -202,6 +206,20 @@ function describeType(value: unknown): string {
 
 function failWrite(problem: string): never {
   throw new TypeError(insideItem ? problem : `Cannot write tv: ${problem}`);
+}
+
+// For an attribute the DTD gives a list of values for
+function isOneOf(name: string, allowed: readonly (string | number)[], value: unknown): void {
+  for (let i = 0; i < allowed.length; i++) {
+    if (allowed[i] === value) {
+      return;
+    }
+  }
+
+  const list = allowed.slice(0, -1).join(', ') + ' or ' + allowed[allowed.length - 1];
+  const got =
+    typeof value === 'string' ? JSON.stringify(value) : typeof value === 'number' ? String(value) : describeType(value);
+  failWrite(`${name} must be one of ${list}, got ${got}`);
 }
 
 function isList(name: string, list: unknown[]): void {
@@ -1114,6 +1132,18 @@ function writeUrls(list: XmltvUrl[] | undefined): void {
   }
 }
 
+function checkImageAttributes(type: unknown, size: unknown, orient: unknown): void {
+  if (type !== undefined) {
+    isOneOf('image.type', IMAGE_TYPES, type);
+  }
+  if (size !== undefined) {
+    isOneOf('image.size', IMAGE_SIZES, size);
+  }
+  if (orient !== undefined) {
+    isOneOf('image.orient', DTD_ORIENTATIONS, orient);
+  }
+}
+
 function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void {
   if (list === undefined) {
     return;
@@ -1129,7 +1159,10 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
     const system = image.system;
     startLine();
 
+    // Remembered markup was made from values that were checked, so they are only
+    // checked when the markup is made
     if (writeExtensions && image.extraAttributes !== undefined) {
+      checkImageAttributes(type, size, orient);
       writeValue(
         '<image' +
           formatAttribute('type', ' type="', type) +
@@ -1140,6 +1173,7 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
       writeExtraAttributes(image.extraAttributes, IMAGE_ATTRIBUTES);
       addMarkup(TAG_END);
     } else if (!writeKnownValueMarkup(IMAGE_OPENS, type, size, orient, system)) {
+      checkImageAttributes(type, size, orient);
       writeValueMarkup(
         IMAGE_OPENS,
         type,
@@ -1473,9 +1507,7 @@ function writeProgramme(value: XmltvProgramme): void {
     isObject('length', length);
     const units = length.units;
     const amount = length.value;
-    if (typeof units !== 'string') {
-      invalid('length.units', 'a string', units);
-    }
+    isOneOf('length.units', LENGTH_UNITS, units);
     if (typeof amount !== 'number') {
       invalid('length.value', 'a number', amount, length);
     }
@@ -1578,6 +1610,9 @@ function writeProgramme(value: XmltvProgramme): void {
     for (let i = 0; i < subtitles.length; i++) {
       const subtitle = subtitles[i];
       const type = subtitle.type;
+      if (type !== undefined) {
+        isOneOf('subtitles.type', SUBTITLES_TYPES, type);
+      }
       startLine();
 
       if (
@@ -1614,15 +1649,14 @@ function writeProgramme(value: XmltvProgramme): void {
     for (let i = 0; i < reviews.length; i++) {
       const review = reviews[i];
       const type = review.type;
-      if (type === undefined) {
-        invalid('review.type', 'a string', type);
-      }
       const source = review.source;
       const reviewer = review.reviewer;
       const lang = review.lang;
       startLine();
 
+      // Remembered markup was made from a type that was checked
       if (writeExtensions && review.extraAttributes !== undefined) {
+        isOneOf('review.type', REVIEW_TYPES, type);
         writeValue(
           '<review' +
             formatAttribute('type', ' type="', type) +
@@ -1633,6 +1667,7 @@ function writeProgramme(value: XmltvProgramme): void {
         writeExtraAttributes(review.extraAttributes, REVIEW_ATTRIBUTES);
         addMarkup(TAG_END);
       } else if (!writeKnownValueMarkup(REVIEW_OPENS, type, source, reviewer, lang)) {
+        isOneOf('review.type', REVIEW_TYPES, type);
         writeValueMarkup(
           REVIEW_OPENS,
           type,

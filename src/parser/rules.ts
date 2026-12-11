@@ -25,6 +25,8 @@ export type TagRule = {
   holdsText: boolean;
   // The keys the element must have to be kept, or null when it has none
   requires: string[] | null;
+  // The values the DTD allows for some attributes, by key, or null when there are none
+  allowed: Record<string, readonly (string | number)[]> | null;
   id: number;
   // Bit masks of the child elements and attributes the DTD allows, indexed by rule id
   childrenLow: number;
@@ -119,6 +121,7 @@ function buildRules(): Rules {
       keepsExtra: definition.keepsExtra ?? false,
       holdsText: definition.holdsText ?? definition.children === undefined,
       requires: definition.requires ?? null,
+      allowed: definition.allowed ?? null,
       id: tagRulesByName.size,
       childrenLow: 0,
       childrenHigh: 0,

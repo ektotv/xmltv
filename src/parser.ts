@@ -1,3 +1,11 @@
+import {
+  IMAGE_ORIENTATIONS,
+  IMAGE_SIZES,
+  IMAGE_TYPES,
+  LENGTH_UNITS,
+  REVIEW_TYPES,
+  SUBTITLES_TYPES,
+} from './dtdValues.ts';
 import { decodeXmlEntities } from './entities.ts';
 import {
   CLOSE_BRACKET,
@@ -105,6 +113,25 @@ const MAX_EXTRA_DEPTH = 256;
 
 function fail(message: string, index: number): never {
   throw new Error(`${message} at ${describePosition(index)}`);
+}
+
+// True when the DTD allows `value` for the attribute stored under `key`
+function isAllowed(rule: TagRule, key: string, value: unknown): boolean {
+  const allowed = rule.allowed;
+  if (allowed === null) {
+    return true;
+  }
+  const values = allowed[key];
+  return values === undefined || isOneOf(values, value);
+}
+
+function isOneOf(values: readonly (string | number)[], value: unknown): boolean {
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] === value) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Moves the position past the `>` after the `/` of a self-closing tag of `name`. Throws
@@ -786,8 +813,9 @@ function storeAttribute(rule: TagRule, out: ParsedObject | null): ParsedObject |
   if (attribute !== undefined && ((rule.attributes >>> attribute.id) & 1) === 1) {
     const value = attribute.convert === TEXT ? readAttributeValue() : readConvertedValue(attribute.convert);
 
-    // An attribute with no value, or one that cannot be converted, is left out
-    if (value !== undefined && value !== null) {
+    // An attribute with no value, one that cannot be converted, or one the DTD does not
+    // allow, is left out
+    if (value !== undefined && value !== null && isAllowed(rule, attribute.key, value)) {
       if (out === null) {
         out = {};
       }
@@ -1460,7 +1488,10 @@ function readLength(rule: TagRule): unknown {
   const out: ParsedObject = {};
 
   if (codes[position] === SPACE && findAttribute(UNITS)) {
-    out.units = readTextValue();
+    const units = readTextValue();
+    if (isOneOf(LENGTH_UNITS, units)) {
+      out.units = units;
+    }
   }
 
   const text = readOnlyText(rule);
@@ -1515,14 +1546,20 @@ function readImage(rule: TagRule): unknown {
 
   while (codes[position] === SPACE) {
     if (findAttribute(TYPE)) {
-      out.type = readTextValue();
+      const type = readTextValue();
+      if (isOneOf(IMAGE_TYPES, type)) {
+        out.type = type;
+      }
     } else if (findAttribute(SIZE)) {
       const size = readNumberValue();
-      if (size !== undefined) {
+      if (size !== undefined && isOneOf(IMAGE_SIZES, size)) {
         out.size = size;
       }
     } else if (findAttribute(ORIENT)) {
-      out.orient = readTextValue();
+      const orient = readTextValue();
+      if (isOneOf(IMAGE_ORIENTATIONS, orient)) {
+        out.orient = orient;
+      }
     } else if (findAttribute(SYSTEM)) {
       out.system = readTextValue();
     } else {
@@ -1549,7 +1586,10 @@ function readReview(rule: TagRule): unknown {
 
   while (codes[position] === SPACE) {
     if (findAttribute(TYPE)) {
-      out.type = readTextValue();
+      const type = readTextValue();
+      if (isOneOf(REVIEW_TYPES, type)) {
+        out.type = type;
+      }
     } else if (findAttribute(SOURCE)) {
       out.source = readTextValue();
     } else if (findAttribute(REVIEWER)) {
@@ -1744,7 +1784,10 @@ function readSubtitles(rule: TagRule): unknown {
   const out: ParsedObject = {};
 
   if (codes[position] === SPACE && findAttribute(TYPE)) {
-    out.type = readTextValue();
+    const type = readTextValue();
+    if (isOneOf(SUBTITLES_TYPES, type)) {
+      out.type = type;
+    }
   }
 
   if (!finishOpenTag(rule, out)) {

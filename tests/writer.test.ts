@@ -565,7 +565,7 @@ describe('Values of the wrong type', () => {
     );
     expect(programme({ length: 60 })).toThrow('length must be an object, got number');
     expect(programme({ length: { value: '60', units: 'minutes' } })).toThrow('length.value must be a number');
-    expect(programme({ length: { value: 60 } })).toThrow('length.units must be a string, got undefined');
+    expect(programme({ length: { value: 60 } })).toThrow('length.units must be one of seconds, minutes or hours');
     expect(programme({ icon: { src: 'a.png' } })).toThrow('icon must be an array');
     expect(programme({ icon: [{ src: 'a.png', width: {} }] })).toThrow('width must be a string or a number');
     expect(programme({ url: 'https://example.com' })).toThrow('url must be an array');
@@ -627,9 +627,49 @@ describe('Values of the wrong type', () => {
       'Skipped programmes[0]: title must be an array with at least one item, got an empty array',
     );
     expect(programme({ review: [{ value: 'r' }] })).toThrow(
-      'Skipped programmes[0]: review.type must be a string, got undefined',
+      'Skipped programmes[0]: review.type must be one of text or url, got undefined',
     );
-    expect(programme({ length: { value: 60 } })).toThrow('length.units must be a string, got undefined');
+    expect(programme({ length: { value: 60 } })).toThrow(
+      'length.units must be one of seconds, minutes or hours, got undefined',
+    );
+  });
+
+  test('a value outside the list the DTD gives for an attribute is skipped', () => {
+    expect(programme({ length: { value: 1, units: 'fortnights' } })).toThrow(
+      'Skipped programmes[0]: length.units must be one of seconds, minutes or hours, got "fortnights"',
+    );
+    expect(programme({ review: [{ value: 'r', type: 'opinion' }] })).toThrow(
+      'review.type must be one of text or url, got "opinion"',
+    );
+    expect(programme({ subtitles: [{ type: 'closed' }] })).toThrow(
+      'subtitles.type must be one of teletext, onscreen or deaf-signed, got "closed"',
+    );
+    expect(programme({ image: [{ value: 'i', type: 'logo' }] })).toThrow(
+      'image.type must be one of poster, backdrop, still, person or character, got "logo"',
+    );
+    expect(programme({ image: [{ value: 'i', size: 4 }] })).toThrow('image.size must be one of 1, 2 or 3, got 4');
+    expect(programme({ image: [{ value: 'i', orient: 'X' }] })).toThrow('image.orient must be one of P or L, got "X"');
+  });
+
+  test('every value in the lists the DTD gives is written', () => {
+    const xml = writeXmltv({
+      programmes: [
+        {
+          start,
+          channel: 'a',
+          title: [{ value: 'T' }],
+          length: { value: 1, units: 'hours' },
+          subtitles: [{ type: 'deaf-signed' }],
+          review: [{ value: 'r', type: 'url' }],
+          image: [{ value: 'i', type: 'still', size: 2, orient: 'l' }],
+        },
+      ],
+    });
+
+    expect(xml).toContain('<length units="hours">1</length>');
+    expect(xml).toContain('<subtitles type="deaf-signed"></subtitles>');
+    expect(xml).toContain('<review type="url">r</review>');
+    expect(xml).toContain('<image type="still" size="2" orient="L">i</image>');
   });
 
   test('an episode number may still have no value', () => {
@@ -964,20 +1004,17 @@ describe('Markup that repeats', () => {
   });
 
   test('a number and a string with the same digits are both written', () => {
-    const image = (size: unknown) => ({ value: 'a.jpg', size }) as never;
     const xml = writeXmltv({
-      programmes: [3, '3', 3, 2, '2', 3].map((size) => ({
+      programmes: [3, '3', 3, 2, '2', 3].map((width) => ({
         start,
         channel: 'a',
         title: [{ value: 'T' }],
-        icon: [{ src: 's', width: size as never }],
-        image: [image(size)],
+        icon: [{ src: 's', width: width as never }],
       })),
     });
 
-    expect(xml.split('<image size="3">').length - 1).toBe(4);
-    expect(xml.split('<image size="2">').length - 1).toBe(2);
     expect(xml.split('<icon src="s" width="3"/>').length - 1).toBe(4);
+    expect(xml.split('<icon src="s" width="2"/>').length - 1).toBe(2);
   });
 
   test('an element with extra attributes does not change how the next one is written', () => {
@@ -1007,8 +1044,8 @@ describe('Markup that repeats', () => {
     const xml = writeXmltv({ programmes: [bad, good, bad, good] }, { onInvalid: (problems) => calls.push(problems) });
 
     expect(calls[0].map((problem) => problem.message)).toEqual([
-      'Skipped programmes[0]: size must be a string or a number, got object',
-      'Skipped programmes[2]: size must be a string or a number, got object',
+      'Skipped programmes[0]: image.size must be one of 1, 2 or 3, got object',
+      'Skipped programmes[2]: image.size must be one of 1, 2 or 3, got object',
     ]);
     expect(xml.split('<image size="3">a.jpg</image>').length - 1).toBe(2);
   });

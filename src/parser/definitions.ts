@@ -1,3 +1,11 @@
+import {
+  IMAGE_ORIENTATIONS,
+  IMAGE_SIZES,
+  IMAGE_TYPES,
+  LENGTH_UNITS,
+  REVIEW_TYPES,
+  SUBTITLES_TYPES,
+} from '../dtdValues.ts';
 import { xmltvTimestampToUtcDate } from '../utils.ts';
 
 /**
@@ -58,6 +66,8 @@ export type Definition = {
   // The keys an element must have to be kept. An element without one of them, such as an
   // empty <title>, is left out, because the writer cannot write it.
   requires?: string[];
+  // The values the DTD allows for some attributes, by key. Another value is left out.
+  allowed?: Record<string, readonly (string | number)[]>;
 };
 
 export const people = [
@@ -161,7 +171,13 @@ export const definitions: Record<string, Definition> = {
   'commentator': person,
   'guest': person,
   'date': { single: true, scalar: convertToDate },
-  'length': { attributes: ['units'], single: true, kind: LENGTH, requires: ['value', 'units'] },
+  'length': {
+    attributes: ['units'],
+    single: true,
+    kind: LENGTH,
+    requires: ['value', 'units'],
+    allowed: { units: LENGTH_UNITS },
+  },
   'icon': { attributes: ['src', 'width', 'height'], holdsText: false, requires: ['src'] },
   'url': { attributes: ['system'], requires: ['value'] },
   'episode-num': { attributes: ['system'], kind: EPISODE_NUM },
@@ -174,12 +190,20 @@ export const definitions: Record<string, Definition> = {
   'stereo': { single: true, scalar: keepText },
   'previously-shown': { attributes: ['start', 'channel'], single: true, holdsText: false },
   'new': { single: true, kind: NEW },
-  'subtitles': { children: ['language'], attributes: ['type'], keepsExtra: true },
+  'subtitles': { children: ['language'], attributes: ['type'], keepsExtra: true, allowed: { type: SUBTITLES_TYPES } },
   'rating': rating,
   'star-rating': rating,
   'value': { single: true, scalar: keepText },
-  'review': { attributes: ['type', 'source', 'reviewer', 'lang'], requires: ['value', 'type'] },
-  'image': { attributes: ['type', 'size', 'orient', 'system'], requires: ['value'] },
+  'review': {
+    attributes: ['type', 'source', 'reviewer', 'lang'],
+    requires: ['value', 'type'],
+    allowed: { type: REVIEW_TYPES },
+  },
+  'image': {
+    attributes: ['type', 'size', 'orient', 'system'],
+    requires: ['value'],
+    allowed: { type: IMAGE_TYPES, size: IMAGE_SIZES, orient: IMAGE_ORIENTATIONS },
+  },
 };
 
 // How the value of an attribute is converted. Every other attribute is stored as text.

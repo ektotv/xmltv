@@ -571,17 +571,21 @@ parseXmltv('<tv><channel></tv>');
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
 - A channel with no display name, or a programme with no title, is left out, because the DTD requires at least one.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
+- An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.
 - Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
 
 Parsing stops at `</tv>`. Anything after it other than whitespace, comments and processing instructions is ignored, and `parseXmltv` prints a warning with `console.warn` that gives its line and column.
 
 `writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.
 
-It also leaves out a channel or programme that is missing something the XMLTV DTD requires, so the output always follows the DTD:
+It also leaves out a channel or programme that breaks one of these rules from the XMLTV DTD:
 
 - A channel needs an `id` and at least one `displayName`.
 - A programme needs a `start`, a `channel` and at least one `title`.
 - An `icon` needs a `src`, a `length` needs `units` and a `review` needs a `type`.
+- These attributes must have a value from the list the DTD gives: `units` on `length`, `type` on `review`, `subtitles` and `image`, and `size` and `orient` on `image`.
+
+These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
 
 By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself.
 

@@ -762,6 +762,33 @@ describe('Values that are converted in place', () => {
     });
   });
 
+  test('leaves out a value outside the list the DTD gives for an attribute', () => {
+    const read = parseXmltv(
+      programme(
+        '<length units="fortnights">1</length><review type="opinion">r</review><review type="text">s</review>' +
+          '<subtitles type="closed"/><image type="logo" size="4" orient="X">i</image>' +
+          '<image type="person" size="1" orient="p">j</image>',
+      ),
+    ).programmes?.[0];
+
+    expect(read?.length).toBeUndefined();
+    expect(read?.review).toEqual([{ type: 'text', value: 's' }]);
+    expect(read?.subtitles).toEqual([{}]);
+    expect(read?.image).toEqual([{ value: 'i' }, { type: 'person', size: 1, orient: 'p', value: 'j' }]);
+  });
+
+  test('leaves out a value outside the list the DTD gives, when the element is read by the general reader', () => {
+    const read = parseXmltv(
+      programme(
+        '<length\nunits="fortnights">1</length><image\ntype="logo"\nsize="9">i</image><subtitles\ntype="closed"/>',
+      ),
+    ).programmes?.[0];
+
+    expect(read?.length).toBeUndefined();
+    expect(read?.image).toEqual([{ value: 'i' }]);
+    expect(read?.subtitles).toEqual([{}]);
+  });
+
   test('leaves out a width that is empty or not a number', () => {
     expect(icon('width="12px"')).toEqual([{ src: 'a.png' }]);
     expect(icon('width=""')).toEqual([{ src: 'a.png' }]);
