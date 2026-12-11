@@ -1398,7 +1398,9 @@ function readPerson(rule: TagRule): unknown {
 
   const out: ParsedObject = {};
 
-  while (codes[position] === SPACE) {
+  // Only actors have role and guest. The attributes of other people are read by
+  // parseElement below, which keeps them in extraAttributes.
+  while (rule === actorRule && codes[position] === SPACE) {
     if (findAttribute(ROLE)) {
       out.role = readTextValue();
     } else if (findAttribute(GUEST)) {

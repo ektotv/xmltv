@@ -1,5 +1,6 @@
 import type {
   Xmltv,
+  XmltvActor,
   XmltvChannel,
   XmltvCreditImage,
   XmltvCredits,
@@ -7,7 +8,6 @@ import type {
   XmltvExtraElement,
   XmltvIcon,
   XmltvImage,
-  XmltvPerson,
   XmltvPremiere,
   XmltvProgramme,
   XmltvRating,
@@ -577,7 +577,7 @@ const PROGRAMME_ATTRIBUTES: readonly string[] = [
   'channel',
   'clumpidx',
 ];
-const PERSON_ATTRIBUTES: readonly string[] = ['role', 'guest'];
+const ACTOR_ATTRIBUTES: readonly string[] = ['role', 'guest'];
 const ICON_ATTRIBUTES: readonly string[] = ['src', 'width', 'height'];
 const IMAGE_ATTRIBUTES: readonly string[] = ['type', 'size', 'orient', 'system'];
 const SYSTEM_ATTRIBUTES: readonly string[] = ['system'];
@@ -615,16 +615,16 @@ const COUNTRY = /* @__PURE__ */ createTag('country');
 const PREMIERE = /* @__PURE__ */ createTag('premiere');
 const LAST_CHANCE = /* @__PURE__ */ createTag('last-chance');
 const URL = /* @__PURE__ */ createTag('url', 'system');
-const DIRECTOR = /* @__PURE__ */ createTag('director', 'role', PERSON_ATTRIBUTES);
-const ACTOR = /* @__PURE__ */ createTag('actor', 'role', PERSON_ATTRIBUTES);
-const WRITER = /* @__PURE__ */ createTag('writer', 'role', PERSON_ATTRIBUTES);
-const ADAPTER = /* @__PURE__ */ createTag('adapter', 'role', PERSON_ATTRIBUTES);
-const PRODUCER = /* @__PURE__ */ createTag('producer', 'role', PERSON_ATTRIBUTES);
-const COMPOSER = /* @__PURE__ */ createTag('composer', 'role', PERSON_ATTRIBUTES);
-const EDITOR = /* @__PURE__ */ createTag('editor', 'role', PERSON_ATTRIBUTES);
-const PRESENTER = /* @__PURE__ */ createTag('presenter', 'role', PERSON_ATTRIBUTES);
-const COMMENTATOR = /* @__PURE__ */ createTag('commentator', 'role', PERSON_ATTRIBUTES);
-const GUEST = /* @__PURE__ */ createTag('guest', 'role', PERSON_ATTRIBUTES);
+const DIRECTOR = /* @__PURE__ */ createTag('director', 'role', NO_ATTRIBUTES);
+const ACTOR = /* @__PURE__ */ createTag('actor', 'role', ACTOR_ATTRIBUTES);
+const WRITER = /* @__PURE__ */ createTag('writer', 'role', NO_ATTRIBUTES);
+const ADAPTER = /* @__PURE__ */ createTag('adapter', 'role', NO_ATTRIBUTES);
+const PRODUCER = /* @__PURE__ */ createTag('producer', 'role', NO_ATTRIBUTES);
+const COMPOSER = /* @__PURE__ */ createTag('composer', 'role', NO_ATTRIBUTES);
+const EDITOR = /* @__PURE__ */ createTag('editor', 'role', NO_ATTRIBUTES);
+const PRESENTER = /* @__PURE__ */ createTag('presenter', 'role', NO_ATTRIBUTES);
+const COMMENTATOR = /* @__PURE__ */ createTag('commentator', 'role', NO_ATTRIBUTES);
+const GUEST = /* @__PURE__ */ createTag('guest', 'role', NO_ATTRIBUTES);
 const RATING = /* @__PURE__ */ createTag('rating', 'system');
 const STAR_RATING = /* @__PURE__ */ createTag('star-rating', 'system');
 
@@ -1108,16 +1108,24 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
   }
 }
 
-function writePeople(tag: Tag, list: XmltvPerson[] | undefined): void {
+function writePeople(tag: Tag, list: XmltvActor[] | undefined): void {
   if (list === undefined) {
     return;
   }
   isList(tag.name, list);
+  const isActor = tag === ACTOR;
 
   for (let i = 0; i < list.length; i++) {
     const person = list[i];
-    const role = person.role;
-    const guest = person.guest;
+    let role: string | undefined;
+    let guest: boolean | undefined;
+    if (isActor) {
+      role = person.role;
+      guest = person.guest;
+    } else if (person.role !== undefined || person.guest !== undefined) {
+      // Version 1 allowed these on every person
+      failWrite(`${tag.name} cannot have role or guest, which only an actor has. Use extraAttributes instead`);
+    }
     startLine();
     // A person has text, so the images and urls inside stay on the same line
     const outerLine = line;

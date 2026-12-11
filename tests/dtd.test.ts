@@ -74,7 +74,8 @@ describe('XMLTV DTD', () => {
   test('a file with content the DTD does not have follows the DTD when extensions are left out', () => {
     const xml =
       '<tv region="uk"><channel id="one" uniqueID="u1"><display-name>One</display-name><lcn>5</lcn></channel>' +
-      '<programme start="20220331180000 +0000" channel="one" tvg="x"><title eit="1">T</title><live/></programme></tv>';
+      '<programme start="20220331180000 +0000" channel="one" tvg="x"><title eit="1">T</title>' +
+      '<credits><director role="x" guest="yes">D</director><actor role="y" guest="no">A</actor></credits><live/></programme></tv>';
     const parsed = parseXmltv(xml);
 
     expect(dtdError(writeXmltv(parsed))).toContain('No declaration for');

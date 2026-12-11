@@ -255,6 +255,21 @@ describe('Elements that differ from a plain text element', () => {
 });
 
 describe('Content that is not in the XMLTV DTD', () => {
+  test('keeps role and guest on people other than actors in extraAttributes', () => {
+    const credits = parseXmltv(
+      programme(
+        '<credits><director guest="special" role="x">D</director><actor role="Homer" guest="yes">A</actor>' +
+          '<presenter role="host">P</presenter></credits>',
+      ),
+    ).programmes?.[0].credits;
+
+    expect(credits).toEqual({
+      director: [{ value: 'D', extraAttributes: { guest: 'special', role: 'x' } }],
+      actor: [{ value: 'A', role: 'Homer', guest: true }],
+      presenter: [{ value: 'P', extraAttributes: { role: 'host' } }],
+    });
+  });
+
   test('keeps unknown attributes in extraAttributes', () => {
     const parsed = parseXmltv(
       '<tv region="uk"><channel id="1" uniqueID="u1"><display-name eit="2">One</display-name></channel></tv>',

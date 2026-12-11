@@ -59,12 +59,9 @@ export const people = [
 ];
 
 const textWithLang: Definition = { attributes: ['lang'] };
-const person: Definition = {
-  children: ['image', 'url'],
-  attributes: ['role', 'guest'],
-  keepsExtra: true,
-  holdsText: true,
-};
+const person: Definition = { children: ['image', 'url'], keepsExtra: true, holdsText: true };
+// The DTD has role and guest only on actor
+const actor: Definition = { ...person, attributes: ['role', 'guest'] };
 const rating: Definition = { children: ['value', 'icon'], attributes: ['system'], keepsExtra: true };
 
 export const definitions: Record<string, Definition> = {
@@ -126,7 +123,7 @@ export const definitions: Record<string, Definition> = {
   'last-chance': { attributes: ['lang'], single: true, kind: FLAG_WHEN_EMPTY },
   'credits': { children: people, single: true, keepsExtra: true },
   'director': person,
-  'actor': person,
+  'actor': actor,
   'writer': person,
   'adapter': person,
   'producer': person,

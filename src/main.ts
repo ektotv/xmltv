@@ -1,6 +1,7 @@
 import { parse } from './parser.ts';
 import type {
   Xmltv,
+  XmltvActor,
   XmltvAudio,
   XmltvChannel,
   XmltvCreditImage,
@@ -61,6 +62,7 @@ export type {
   XmltvChannel,
   XmltvDisplayName,
   XmltvProgramme,
+  XmltvActor,
   XmltvAudio,
   XmltvCreditImage,
   XmltvCredits,

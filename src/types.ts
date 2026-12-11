@@ -118,16 +118,6 @@ export type XmltvPerson = XmltvExtras & {
   value: string;
 
   /**
-   * The role of the actor in the programme eg Bryan Cranston's role in Breaking Bad is "Walter White".
-   */
-  role?: string;
-
-  /**
-   * Whether the person is a guest star or a regular cast member.
-   */
-  guest?: boolean;
-
-  /**
    * An image of the person.
    */
   image?: XmltvCreditImage[];
@@ -136,6 +126,22 @@ export type XmltvPerson = XmltvExtras & {
    * The URL of the person.
    */
   url?: XmltvUrl[];
+};
+
+/**
+ * An actor in an XMLTV programme object. The DTD allows `role` and `guest` only on actors.
+ * On other people they are kept in `extraAttributes`.
+ */
+export type XmltvActor = XmltvPerson & {
+  /**
+   * The role of the actor in the programme eg Bryan Cranston's role in Breaking Bad is "Walter White".
+   */
+  role?: string;
+
+  /**
+   * Whether the actor is a guest star or a regular cast member.
+   */
+  guest?: boolean;
 };
 
 /**
@@ -160,7 +166,7 @@ export type XmltvCredits = XmltvExtras & {
   /**
    * The actor(s) in the programme.
    */
-  actor?: XmltvPerson[];
+  actor?: XmltvActor[];
 
   /**
    * The writer(s) of the programme.

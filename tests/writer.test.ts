@@ -222,6 +222,32 @@ describe('Content that is not in the XMLTV DTD', () => {
     expect(writeXmltv(guide, { extensions: false })).not.toContain(' x="1"');
   });
 
+  test('writes role and guest of people other than actors only as extensions', () => {
+    const xml =
+      `${header}<tv><programme start="20220331180000 +0000" channel="a"><title>T</title>` +
+      '<credits><director role="x" guest="special">D</director><actor role="Homer" guest="yes">A</actor></credits>' +
+      '</programme></tv>';
+    const parsed = parseXmltv(xml);
+
+    expect(writeXmltv(parsed)).toEqual(xml);
+    expect(writeXmltv(parsed, { extensions: false })).toContain(
+      '<credits><director>D</director><actor role="Homer" guest="yes">A</actor></credits>',
+    );
+  });
+
+  test('skips a person other than an actor that has role or guest, as version 1 allowed', () => {
+    const messages: string[] = [];
+    const credits = { director: [{ value: 'D', role: 'x' }], presenter: [{ value: 'P', guest: true }] };
+
+    writeXmltv({ programmes: [{ start, channel: 'a', title: [{ value: 'T' }], credits }] } as Xmltv, {
+      onInvalid: (problems) => messages.push(...problems.map((problem) => problem.message)),
+    });
+
+    expect(messages).toEqual([
+      'Skipped programmes[0]: director cannot have role or guest, which only an actor has. Use extraAttributes instead',
+    ]);
+  });
+
   test('accepts names XML allows, including Unicode and namespace prefixes', () => {
     const xml = writeXmltv({
       channels: [
