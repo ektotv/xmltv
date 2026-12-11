@@ -95,6 +95,11 @@ let nextAmpersand = -1;
 const MAX_EXTRA_DEPTH = 256;
 
 function fail(message: string, index: number): never {
+  throw new Error(`${message} at ${describePosition(index)}`);
+}
+
+// Returns "line L, column C" for an index in the input
+function describePosition(index: number): string {
   let line = 1;
   let lineStart = 0;
 
@@ -103,7 +108,30 @@ function fail(message: string, index: number): never {
     lineStart = at + 1;
   }
 
-  throw new Error(`${message} at line ${line}, column ${index - lineStart + 1}`);
+  return `line ${line}, column ${index - lineStart + 1}`;
+}
+
+// Warns when anything other than whitespace, comments and processing instructions
+// follows the root element. The parser stops at </tv>, so that content is ignored.
+function warnAboutContentAfterTv(): void {
+  for (;;) {
+    while (position < inputLength && codes[position] <= SPACE) {
+      position++;
+    }
+
+    if (position >= inputLength) {
+      return;
+    }
+
+    if (input.startsWith('<!--', position)) {
+      position = findIndexAfter('-->', position + 4);
+    } else if (input.startsWith('<?', position)) {
+      position = findIndexAfter('?>', position + 2);
+    } else {
+      console.warn(`parseXmltv ignored the content after </tv> at ${describePosition(position)}`);
+      return;
+    }
+  }
 }
 
 // Returns the input from start to end with its entities decoded
@@ -1942,7 +1970,9 @@ export function parse(xml: string): Xmltv {
 
         if (position - nameStart === 2 && input.startsWith('tv', nameStart)) {
           // The rules build the object in the shape of the `Xmltv` type, which TypeScript cannot check
-          return tvRule.read(tvRule) as Xmltv;
+          const xmltv = tvRule.read(tvRule) as Xmltv;
+          warnAboutContentAfterTv();
+          return xmltv;
         }
 
         parseExtra(input.substring(nameStart, position));

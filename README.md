@@ -566,6 +566,8 @@ parseXmltv('<tv><channel></tv>');
 // Error: Unexpected close tag </tv> (expected </channel>) at line 1, column 18
 ```
 
+Parsing stops at `</tv>`. Anything after it other than whitespace, comments and processing instructions is ignored, and `parseXmltv` prints a warning with `console.warn` that gives its line and column.
+
 `writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.
 
 It also leaves out a channel or programme that is missing something the XMLTV DTD requires, so the output always follows the DTD:

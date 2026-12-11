@@ -50,6 +50,33 @@ describe('Reading XML', () => {
     expect(parseXmltv('<guide><channel id="1"></channel></guide>')).toEqual({});
   });
 
+  test('ignores content after </tv> and warns about it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      expect(parseXmltv('<tv source-info-name="x"></tv>\n<foo></bar>')).toEqual({ sourceInfoName: 'x' });
+      expect(parseXmltv('<tv/><tv source-info-name="second"/>')).toEqual({});
+      expect(warn.mock.calls).toEqual([
+        ['parseXmltv ignored the content after </tv> at line 2, column 1'],
+        ['parseXmltv ignored the content after </tv> at line 1, column 6'],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('does not warn about whitespace, comments or processing instructions after </tv>', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      expect(parseXmltv('<tv/>\n<!-- end -->\n<?pi x?>\r\n')).toEqual({});
+      expect(parseXmltv('<tv></tv>')).toEqual({});
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   test('trims text and ignores whitespace between elements', () => {
     const xml = '<tv>\n  <channel id="1">\n    <display-name>  Channel 1\n</display-name>\n  </channel>\n</tv>';
 
