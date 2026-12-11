@@ -27,6 +27,22 @@ describe('Reading XML', () => {
     expect(parseXmltv(xml)).toEqual({ channels: [{ id: '1', displayName: [{ value: 'One' }] }] });
   });
 
+  test.each([
+    ['a comment', '<!DOCTYPE tv [<!-- > <tv/> -->]>'],
+    ['an entity value', '<!DOCTYPE tv [<!ENTITY x "<foo/><tv/>">]>'],
+    ['a single-quoted entity value', "<!DOCTYPE tv [<!ENTITY x '>]><tv/>'>]>"],
+    ['a processing instruction', '<!DOCTYPE tv [<?pi > <tv/> ?>]>'],
+    ['a quoted system identifier', '<!DOCTYPE tv SYSTEM "a>b.dtd">'],
+    [
+      'element and attribute declarations',
+      '<!DOCTYPE tv SYSTEM "xmltv.dtd" [<!ELEMENT tv ANY><!ATTLIST tv a CDATA "x">]>',
+    ],
+  ])('skips a doctype that has a > inside %s', (_label, doctype) => {
+    expect(parseXmltv(`<?xml version="1.0"?>${doctype}<tv source-info-name="Guide"/>`)).toEqual({
+      sourceInfoName: 'Guide',
+    });
+  });
+
   test('returns an empty object when there is no tv element', () => {
     expect(parseXmltv('')).toEqual({});
     expect(parseXmltv('</tv><tv></tv>')).toEqual({});

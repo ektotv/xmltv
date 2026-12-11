@@ -13,3 +13,5 @@ export const LESS_THAN = 60;
 export const EQUALS = 61;
 export const GREATER_THAN = 62;
 export const QUESTION = 63;
+export const OPEN_BRACKET = 91;
+export const CLOSE_BRACKET = 93;

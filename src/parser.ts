@@ -1,11 +1,13 @@
 import { decodeXmlEntities } from './entities.ts';
 import {
+  CLOSE_BRACKET,
   DIGIT_0,
   DOUBLE_QUOTE,
   EQUALS,
   EXCLAMATION,
   GREATER_THAN,
   LESS_THAN,
+  OPEN_BRACKET,
   QUESTION,
   SINGLE_QUOTE,
   SLASH,
@@ -438,8 +440,41 @@ function skipSpecial(tagStart: number, code: number): string | undefined {
     return input.substring(tagStart + 9, end === -1 ? inputLength : end);
   }
 
-  position = findIndexAfter('>', tagStart + 2);
+  position = findDoctypeEnd(tagStart + 2);
   return undefined;
+}
+
+// Returns the index after the doctype or other `<!` declaration that continues at `from`.
+// A `>` inside a quoted value, or inside the internal subset in `[...]`, does not end it.
+function findDoctypeEnd(from: number): number {
+  let inSubset = false;
+  let at = from;
+
+  while (at < inputLength) {
+    const code = codes[at];
+
+    if (code === GREATER_THAN && !inSubset) {
+      return at + 1;
+    }
+
+    if (code === DOUBLE_QUOTE || code === SINGLE_QUOTE) {
+      const end = input.indexOf(code === DOUBLE_QUOTE ? '"' : "'", at + 1);
+      at = end === -1 ? inputLength : end + 1;
+    } else if (inSubset && code === LESS_THAN && input.startsWith('<!--', at)) {
+      at = findIndexAfter('-->', at + 4);
+    } else if (inSubset && code === LESS_THAN && codes[at + 1] === QUESTION) {
+      at = findIndexAfter('?>', at + 2);
+    } else {
+      if (code === OPEN_BRACKET) {
+        inSubset = true;
+      } else if (code === CLOSE_BRACKET) {
+        inSubset = false;
+      }
+      at++;
+    }
+  }
+
+  return inputLength;
 }
 
 // Moves the position past the close tag of `rule` at `tagStart`, and throws when it
