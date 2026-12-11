@@ -13,7 +13,16 @@ import {
   SLASH,
   SPACE,
 } from './parser/characters.ts';
-import { EPISODE_NUM, FLAG_WHEN_EMPTY, LENGTH, NEW, NUMBER, TEXT, TIMESTAMP } from './parser/definitions.ts';
+import {
+  convertYesOrNo,
+  EPISODE_NUM,
+  FLAG_WHEN_EMPTY,
+  LENGTH,
+  NEW,
+  NUMBER,
+  TEXT,
+  TIMESTAMP,
+} from './parser/definitions.ts';
 import { copyInput, EMPTY_INPUT } from './parser/input.ts';
 import {
   createFilledList,
@@ -363,8 +372,9 @@ function readTextValue(): string {
   return readDecodedText(valueStart, valueEnd);
 }
 
-// The value most recently found as a date. An empty value stays a string.
-function readDateValue(): Date | string {
+// The value most recently found as a date. Returns undefined when it is empty or is not
+// a date.
+function readDateValue(): Date | undefined {
   if (valueEnd - valueStart === 20) {
     const time = readUsualTimestamp(codes, valueStart);
 
@@ -373,12 +383,14 @@ function readDateValue(): Date | string {
     }
   }
 
-  const text = readTextValue();
-  return text === '' ? text : xmltvTimestampToUtcDate(text);
+  const date = xmltvTimestampToUtcDate(readTextValue());
+  const time = date.getTime();
+  return time === time ? date : undefined;
 }
 
-// The value most recently found as a number. An empty value stays a string.
-function readNumberValue(): number | string {
+// The value most recently found as a number. Returns undefined when it is empty or is
+// not a number.
+function readNumberValue(): number | undefined {
   const length = valueEnd - valueStart;
 
   // Up to nine digits are read in place
@@ -401,28 +413,35 @@ function readNumberValue(): number | string {
     }
   }
 
-  const text = readTextValue();
-  return text === '' ? text : Number(text);
+  return convertToNumber(readTextValue());
+}
+
+// Returns undefined for text that is empty or is not a number
+function convertToNumber(text: string): number | undefined {
+  const number = text.trim() === '' ? NaN : Number(text);
+  return number === number ? number : undefined;
 }
 
 const YES_VALUE = /* @__PURE__ */ getCharCodes('yes');
+const NO_VALUE = /* @__PURE__ */ getCharCodes('no');
 
-// The value most recently found as a yes or no. An empty value stays a string.
-function readYesValue(): boolean | string {
+// The value most recently found as a yes or no. Returns undefined when it is anything else.
+function readYesValue(): boolean | undefined {
   const length = valueEnd - valueStart;
 
-  // A value of one to three characters is only `yes` when it is written as `yes`,
-  // because no entity is that short
-  if (length > 0 && length <= 3) {
-    return length === 3 && matchesAt(YES_VALUE, valueStart, 0);
+  if (length === 3 && matchesAt(YES_VALUE, valueStart, 0)) {
+    return true;
   }
 
-  const text = readTextValue();
-  return text === '' ? text : text === 'yes';
+  if (length === 2 && matchesAt(NO_VALUE, valueStart, 0)) {
+    return false;
+  }
+
+  return convertYesOrNo(readTextValue());
 }
 
-// Reads `="value"` at the position and converts it. An attribute with no value gives
-// null, and an empty value is not converted.
+// Reads `="value"` at the position and converts it. Returns undefined for an attribute
+// with no value, or a value that cannot be converted.
 function readConvertedValue(convert: number): unknown {
   if (convert === TIMESTAMP) {
     // Nearly every timestamp is `="` then 20 characters then `"`. A timestamp in that
@@ -439,7 +458,7 @@ function readConvertedValue(convert: number): unknown {
   }
 
   if (!findAttributeValue()) {
-    return null;
+    return undefined;
   }
 
   if (convert === TIMESTAMP) {
@@ -727,11 +746,16 @@ function storeAttribute(rule: TagRule, out: ParsedObject | null): ParsedObject |
   const attribute = readAttribute();
 
   if (attribute !== undefined && ((rule.attributes >>> attribute.id) & 1) === 1) {
-    if (out === null) {
-      out = {};
-    }
+    const value = attribute.convert === TEXT ? readAttributeValue() : readConvertedValue(attribute.convert);
 
-    out[attribute.key] = attribute.convert === TEXT ? readAttributeValue() : readConvertedValue(attribute.convert);
+    // An attribute with no value, or one that cannot be converted, is left out
+    if (value !== undefined && value !== null) {
+      if (out === null) {
+        out = {};
+      }
+
+      out[attribute.key] = value;
+    }
   } else {
     const name = readExtraName();
     const value = readAttributeValue() ?? '';
@@ -902,7 +926,14 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
       out = {};
     }
 
-    out.value = kind === LENGTH ? Number(text) : text;
+    if (kind !== LENGTH) {
+      out.value = text;
+    } else {
+      const amount = convertToNumber(text);
+      if (amount !== undefined) {
+        out.value = amount;
+      }
+    }
   } else if (out === null) {
     if (kind === FLAG_WHEN_EMPTY) {
       return true;
@@ -913,6 +944,17 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
 
   if (kind === EPISODE_NUM && out.system === undefined) {
     out.system = 'onscreen';
+  }
+
+  const requires = rule.requires;
+
+  // An element without a key it requires, such as an empty <title>, is left out
+  if (requires !== null) {
+    for (let i = 0; i < requires.length; i++) {
+      if (out[requires[i]] === undefined) {
+        return undefined;
+      }
+    }
   }
 
   return out;
@@ -1101,6 +1143,8 @@ function skipCloseTag(rule: TagRule): boolean {
 
 // Reads the element of `rule` when it is next. Returns undefined when it is not, or
 // when it has nothing to store.
+// Returns undefined when there is no element of `rule` at the position, or when the
+// element is left out because it misses a key its rule requires
 function readOne(rule: TagRule): unknown {
   if (!skipOpenTag(rule)) {
     return undefined;
@@ -1122,8 +1166,17 @@ function readList(rule: TagRule): unknown[] | undefined {
     return undefined;
   }
 
-  const first = rule.read(rule);
+  let first = rule.read(rule);
   skipToNextTag();
+
+  // A reader returns undefined for an element that is left out
+  while (first === undefined) {
+    if (!skipOpenTag(rule)) {
+      return undefined;
+    }
+    first = rule.read(rule);
+    skipToNextTag();
+  }
 
   if (!skipOpenTag(rule)) {
     return createList(first);
@@ -1133,7 +1186,7 @@ function readList(rule: TagRule): unknown[] | undefined {
   skipToNextTag();
 
   if (!skipOpenTag(rule)) {
-    return createList(first, second);
+    return second === undefined ? createList(first) : createList(first, second);
   }
 
   // Every array is made at its final size, because `push` on a short array leaves room
@@ -1141,11 +1194,17 @@ function readList(rule: TagRule): unknown[] | undefined {
   // lists that are being read around this one.
   const base = pendingEnd;
   pending[pendingEnd++] = first;
-  pending[pendingEnd++] = second;
+  if (second !== undefined) {
+    pending[pendingEnd++] = second;
+  }
 
   do {
-    pending[pendingEnd++] = rule.read(rule);
+    const value = rule.read(rule);
     skipToNextTag();
+
+    if (value !== undefined) {
+      pending[pendingEnd++] = value;
+    }
   } while (skipOpenTag(rule));
 
   const list = pending.slice(base, pendingEnd);
@@ -1266,7 +1325,7 @@ function readLangText(rule: TagRule): unknown {
   }
 
   if (text === undefined) {
-    return lang === undefined ? {} : createLangObject(lang);
+    return undefined;
   }
 
   return lang === undefined ? new TextOnly(text) : new LangText(lang, text);
@@ -1335,6 +1394,11 @@ function readSystemText(rule: TagRule): unknown {
     return parseElement(rule, system === undefined ? {} : createSystemObject(system));
   }
 
+  // A <url> needs text, and an <episode-num> does not
+  if (text === undefined && rule.requires !== null) {
+    return undefined;
+  }
+
   if (system === undefined) {
     const out: ParsedObject = text === undefined ? {} : new TextOnly(text);
 
@@ -1362,10 +1426,12 @@ function readLength(rule: TagRule): unknown {
     return parseElement(rule, out);
   }
 
-  if (text !== undefined) {
-    out.value = Number(text);
+  const amount = text === undefined ? undefined : convertToNumber(text);
+  if (amount === undefined || out.units === undefined) {
+    return undefined;
   }
 
+  out.value = amount;
   return out;
 }
 
@@ -1376,9 +1442,15 @@ function readIcon(rule: TagRule): unknown {
     if (findAttribute(SRC)) {
       out.src = readTextValue();
     } else if (findAttribute(WIDTH)) {
-      out.width = readNumberValue();
+      const width = readNumberValue();
+      if (width !== undefined) {
+        out.width = width;
+      }
     } else if (findAttribute(HEIGHT)) {
-      out.height = readNumberValue();
+      const height = readNumberValue();
+      if (height !== undefined) {
+        out.height = height;
+      }
     } else {
       break;
     }
@@ -1389,7 +1461,7 @@ function readIcon(rule: TagRule): unknown {
 
   if (codes[slash] === SLASH && codes[slash + 1] === GREATER_THAN) {
     position = slash + 2;
-    return out;
+    return out.src === undefined ? undefined : out;
   }
 
   return parseElement(rule, out);
@@ -1402,7 +1474,10 @@ function readImage(rule: TagRule): unknown {
     if (findAttribute(TYPE)) {
       out.type = readTextValue();
     } else if (findAttribute(SIZE)) {
-      out.size = readNumberValue();
+      const size = readNumberValue();
+      if (size !== undefined) {
+        out.size = size;
+      }
     } else if (findAttribute(ORIENT)) {
       out.orient = readTextValue();
     } else if (findAttribute(SYSTEM)) {
@@ -1418,10 +1493,11 @@ function readImage(rule: TagRule): unknown {
     return parseElement(rule, out);
   }
 
-  if (text !== undefined) {
-    out.value = text;
+  if (text === undefined) {
+    return undefined;
   }
 
+  out.value = text;
   return out;
 }
 
@@ -1448,10 +1524,11 @@ function readReview(rule: TagRule): unknown {
     return parseElement(rule, out);
   }
 
-  if (text !== undefined) {
-    out.value = text;
+  if (text === undefined || out.type === undefined) {
+    return undefined;
   }
 
+  out.value = text;
   return out;
 }
 
@@ -1465,7 +1542,7 @@ function readPerson(rule: TagRule): unknown {
       return parseElement(rule, {});
     }
 
-    return text === undefined ? {} : new TextOnly(text);
+    return text === undefined ? undefined : new TextOnly(text);
   }
 
   const out: ParsedObject = {};
@@ -1476,7 +1553,10 @@ function readPerson(rule: TagRule): unknown {
     if (findAttribute(ROLE)) {
       out.role = readTextValue();
     } else if (findAttribute(GUEST)) {
-      out.guest = readYesValue();
+      const guest = readYesValue();
+      if (guest !== undefined) {
+        out.guest = guest;
+      }
     } else {
       break;
     }
@@ -1488,10 +1568,11 @@ function readPerson(rule: TagRule): unknown {
     return parseElement(rule, out);
   }
 
-  if (text !== undefined) {
-    out.value = text;
+  if (text === undefined) {
+    return undefined;
   }
 
+  out.value = text;
   return out;
 }
 
@@ -1653,8 +1734,9 @@ function readRating(rule: TagRule): unknown {
     out.system = readTextValue();
   }
 
+  // A rating needs a <value>
   if (!finishOpenTag(rule, out)) {
-    return out;
+    return undefined;
   }
 
   for (;;) {
@@ -1670,7 +1752,7 @@ function readRating(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out;
+      return out.value === undefined ? undefined : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
@@ -1727,9 +1809,15 @@ function readProgramme(rule: TagRule): unknown {
     } else if (findAttribute(CHANNEL)) {
       out.channel = readTextValue();
     } else if (findAttribute(START)) {
-      out.start = readDateValue();
+      const start = readDateValue();
+      if (start !== undefined) {
+        out.start = start;
+      }
     } else if (findAttribute(STOP)) {
-      out.stop = readDateValue();
+      const stop = readDateValue();
+      if (stop !== undefined) {
+        out.stop = stop;
+      }
     } else if (isNameStart(position + 1)) {
       // Any other attribute is read by the generic reader, and the ones after it by
       // this loop again

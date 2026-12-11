@@ -22,10 +22,22 @@ export const EPISODE_NUM = 4;
 export const TEXT = 0;
 export const TIMESTAMP = 1;
 export const NUMBER = 2;
-// Stored as `true` for "yes" and `false` for anything else
+// Stored as `true` for "yes" and `false` for "no"
 export const YES = 3;
 
-const isYes: ConvertText = (text) => text === 'yes';
+// Returns undefined for text that is not a date, so it is left out
+function convertToDate(text: string): Date | undefined {
+  const date = xmltvTimestampToUtcDate(text);
+  const time = date.getTime();
+  return time === time ? date : undefined;
+}
+
+// Reads yes and no in any case and with whitespace around them. Anything else is
+// undefined, so it is left out.
+export function convertYesOrNo(text: string): boolean | undefined {
+  const word = text.trim().toLowerCase();
+  return word === 'yes' ? true : word === 'no' ? false : undefined;
+}
 const keepText: ConvertText = (text) => text;
 
 export type Definition = {
@@ -43,6 +55,9 @@ export type Definition = {
   // Whether the DTD allows text in the element. Other text in it is dropped. By default
   // an element holds text when it has no child elements.
   holdsText?: boolean;
+  // The keys an element must have to be kept. An element without one of them, such as an
+  // empty <title>, is left out, because the writer cannot write it.
+  requires?: string[];
 };
 
 export const people = [
@@ -58,11 +73,16 @@ export const people = [
   'guest',
 ];
 
-const textWithLang: Definition = { attributes: ['lang'] };
-const person: Definition = { children: ['image', 'url'], keepsExtra: true, holdsText: true };
+const textWithLang: Definition = { attributes: ['lang'], requires: ['value'] };
+const person: Definition = { children: ['image', 'url'], keepsExtra: true, holdsText: true, requires: ['value'] };
 // The DTD has role and guest only on actor
 const actor: Definition = { ...person, attributes: ['role', 'guest'] };
-const rating: Definition = { children: ['value', 'icon'], attributes: ['system'], keepsExtra: true };
+const rating: Definition = {
+  children: ['value', 'icon'],
+  attributes: ['system'],
+  keepsExtra: true,
+  requires: ['value'],
+};
 
 export const definitions: Record<string, Definition> = {
   'tv': {
@@ -117,8 +137,8 @@ export const definitions: Record<string, Definition> = {
   'category': textWithLang,
   'keyword': textWithLang,
   'country': textWithLang,
-  'language': { attributes: ['lang'], single: true },
-  'orig-language': { attributes: ['lang'], single: true },
+  'language': { attributes: ['lang'], single: true, requires: ['value'] },
+  'orig-language': { attributes: ['lang'], single: true, requires: ['value'] },
   'premiere': { attributes: ['lang'], single: true, kind: FLAG_WHEN_EMPTY },
   'last-chance': { attributes: ['lang'], single: true, kind: FLAG_WHEN_EMPTY },
   'credits': { children: people, single: true, keepsExtra: true },
@@ -132,15 +152,15 @@ export const definitions: Record<string, Definition> = {
   'presenter': person,
   'commentator': person,
   'guest': person,
-  'date': { single: true, scalar: xmltvTimestampToUtcDate },
-  'length': { attributes: ['units'], single: true, kind: LENGTH },
-  'icon': { attributes: ['src', 'width', 'height'], holdsText: false },
-  'url': { attributes: ['system'] },
+  'date': { single: true, scalar: convertToDate },
+  'length': { attributes: ['units'], single: true, kind: LENGTH, requires: ['value', 'units'] },
+  'icon': { attributes: ['src', 'width', 'height'], holdsText: false, requires: ['src'] },
+  'url': { attributes: ['system'], requires: ['value'] },
   'episode-num': { attributes: ['system'], kind: EPISODE_NUM },
   'video': { children: ['present', 'colour', 'aspect', 'quality'], single: true, keepsExtra: true },
   'audio': { children: ['present', 'stereo'], single: true, keepsExtra: true },
-  'present': { single: true, scalar: isYes },
-  'colour': { single: true, scalar: isYes },
+  'present': { single: true, scalar: convertYesOrNo },
+  'colour': { single: true, scalar: convertYesOrNo },
   'aspect': { single: true, scalar: keepText },
   'quality': { single: true, scalar: keepText },
   'stereo': { single: true, scalar: keepText },
@@ -150,8 +170,8 @@ export const definitions: Record<string, Definition> = {
   'rating': rating,
   'star-rating': rating,
   'value': { single: true, scalar: keepText },
-  'review': { attributes: ['type', 'source', 'reviewer', 'lang'] },
-  'image': { attributes: ['type', 'size', 'orient', 'system'] },
+  'review': { attributes: ['type', 'source', 'reviewer', 'lang'], requires: ['value', 'type'] },
+  'image': { attributes: ['type', 'size', 'orient', 'system'], requires: ['value'] },
 };
 
 // How the value of an attribute is converted. Every other attribute is stored as text.

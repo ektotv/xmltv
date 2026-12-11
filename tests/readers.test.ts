@@ -72,7 +72,9 @@ function writeElement(name: string, form: Form, empty: boolean, copy = 1): strin
   const open = `<${name}${attributes.join('')}${form.beforeEnd}`;
 
   if (definition.children !== undefined) {
-    return `${open}>${form.between}${children.join(form.between)}${form.between}</${name}>`;
+    // A person has a name as well as child elements
+    const text = definition.holdsText === true && !empty ? getText(name, copy) : '';
+    return `${open}>${text}${form.between}${children.join(form.between)}${form.between}</${name}>`;
   }
 
   if (name === 'icon' || name === 'previously-shown' || name === 'new') {
@@ -122,7 +124,7 @@ describe('The readers for the usual form and the general reader', () => {
       lang: 'lang & value 2',
     });
     expect(programme?.icon?.[1]).toEqual({ src: 'src & value 2', width: 20, height: 20 });
-    expect(programme?.credits?.actor?.[1].guest).toBe(true);
+    expect(programme?.credits?.actor?.[1]).toMatchObject({ value: 'actor <text> 2', guest: true });
     expect(programme?.video).toEqual({
       present: true,
       colour: true,

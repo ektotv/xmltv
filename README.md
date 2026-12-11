@@ -566,6 +566,12 @@ parseXmltv('<tv><channel></tv>');
 // Error: Unexpected close tag </tv> (expected </channel>) at line 1, column 18
 ```
 
+`parseXmltv` does not throw for a value it cannot read. It leaves the value out, so that every object it returns can be written:
+
+- An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
+- An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
+- Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
+
 Parsing stops at `</tv>`. Anything after it other than whitespace, comments and processing instructions is ignored, and `parseXmltv` prints a warning with `console.warn` that gives its line and column.
 
 `writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.

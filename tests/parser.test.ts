@@ -218,6 +218,7 @@ describe('Malformed XML', () => {
     ],
     ['children that are out of order', programme('<desc>d</desc><title>t</title>'.repeat(20_000))],
     ['comments between children', programme('<!-- c --><desc>d</desc>'.repeat(20_000))],
+    ['empty elements that are left out', programme('<desc/><title></title>'.repeat(20_000))],
   ])('takes linear time on %s', (_label, xml) => {
     const start = performance.now();
 
@@ -243,6 +244,10 @@ describe('Malformed XML', () => {
     expect(outOfOrder?.title).toHaveLength(20_001);
 
     expect(parseXmltv(programme('<!-- c --><desc>d</desc>'.repeat(20_000))).programmes?.[0].desc).toHaveLength(20_000);
+
+    const empty = parseXmltv(programme('<desc/><title></title>'.repeat(20_000))).programmes?.[0];
+    expect(empty?.title).toEqual([{ value: 'T' }]);
+    expect(empty?.desc).toBeUndefined();
   });
 });
 
@@ -551,18 +556,27 @@ describe('Elements that are not written the usual way', () => {
       ),
     );
 
-    expect(parsed.programmes?.[0].video).toEqual({ present: true, colour: false });
+    expect(parsed.programmes?.[0].video).toEqual({ present: true });
     expect(parsed.programmes?.[0].audio).toEqual({ present: true });
+    expect(
+      parseXmltv(programme('<video><present>No</present><colour>YES</colour></video>')).programmes?.[0].video,
+    ).toEqual({ present: false, colour: true });
   });
 
-  test('reads empty elements and close tags with whitespace', () => {
-    const parsed = parseXmltv(programme('<title/><title></title ><desc lang="en"/><url></url><icon/>'));
+  test('leaves out empty elements that need text or an attribute, and reads close tags with whitespace', () => {
+    const parsed = parseXmltv(
+      programme(
+        '<title/><title></title ><title>U</title ><desc lang="en"/><url></url><icon/><length units="minutes"/>' +
+          '<review type="text"></review><review>r</review><rating system="x"></rating><image type="poster"/>' +
+          '<credits><actor role="R"/><director></director></credits>',
+      ),
+    );
 
-    expect(parsed.programmes?.[0]).toMatchObject({
-      title: [{ value: 'T' }, {}, {}],
-      desc: [{ lang: 'en' }],
-      url: [{}],
-      icon: [{}],
+    expect(parsed.programmes?.[0]).toEqual({
+      start: new Date('2022-03-31T18:00:00.000Z'),
+      channel: 'a',
+      title: [{ value: 'T' }, { value: 'U' }],
+      credits: {},
     });
   });
 
@@ -573,16 +587,23 @@ describe('Elements that are not written the usual way', () => {
     ['20221331180000 +0000', new Date('2023-01-31T18:00:00.000Z')],
     ['20220300180000 +0000', new Date('2022-03-01T18:00:00.000Z')],
     ['20220331180000 &#43;0100', new Date('2022-03-31T17:00:00.000Z')],
-    ['', ''],
+    ['', undefined],
+    ['soon', undefined],
   ])('reads the timestamp "%s"', (timestamp, expected) => {
     const parsed = parseXmltv(
       `<tv><programme start="${timestamp}" stop="${timestamp}" channel="a"><title>T</title><date>${timestamp}</date></programme></tv>`,
     );
+    const read = parsed.programmes?.[0];
 
-    expect(parsed.programmes?.[0].start).toEqual(expected);
-    expect(parsed.programmes?.[0].stop).toEqual(expected);
-    if (expected === '') expect(parsed.programmes?.[0]).not.toHaveProperty('date');
-    else expect(parsed.programmes?.[0].date).toEqual(expected);
+    if (expected === undefined) {
+      expect(read).not.toHaveProperty('start');
+      expect(read).not.toHaveProperty('stop');
+      expect(read).not.toHaveProperty('date');
+    } else {
+      expect(read?.start).toEqual(expected);
+      expect(read?.stop).toEqual(expected);
+      expect(read?.date).toEqual(expected);
+    }
   });
 
   test('converts numbers and yes or no however they are written', () => {
@@ -597,14 +618,19 @@ describe('Elements that are not written the usual way', () => {
       { value: 'A', guest: true },
       { value: 'B', guest: false },
       { value: 'C', guest: true },
-      { value: 'D', guest: '' },
-      { value: 'E', guest: false },
+      { value: 'D' },
+      { value: 'E', guest: true },
     ]);
-    expect(parsed.programmes?.[0].icon).toEqual([
-      { width: 640, height: 600 },
-      { width: '', height: 1234567890 },
+    // Without a src the icons are left out, so the widths are checked on icons that have one
+    expect(parsed.programmes?.[0].icon).toBeUndefined();
+    expect(parsed.programmes?.[0].image).toEqual([{ value: 'i' }]);
+    expect(
+      parseXmltv(programme('<icon src="a" width="0640" height="6e2"/><icon src="b" width="" height="1234567890"/>'))
+        .programmes?.[0].icon,
+    ).toEqual([
+      { src: 'a', width: 640, height: 600 },
+      { src: 'b', height: 1234567890 },
     ]);
-    expect(parsed.programmes?.[0].image).toEqual([{ value: 'i', size: NaN }]);
   });
 
   test('reads people with attributes, children and in any order', () => {
@@ -615,7 +641,7 @@ describe('Elements that are not written the usual way', () => {
     );
 
     expect(parsed.programmes?.[0].credits).toEqual({
-      actor: [{ value: 'A', role: 'R', guest: true, image: [{ value: 'i', type: 'person' }] }, { value: 'B' }, {}],
+      actor: [{ value: 'A', role: 'R', guest: true, image: [{ value: 'i', type: 'person' }] }, { value: 'B' }],
       director: [{ value: 'D' }],
     });
   });
@@ -675,9 +701,20 @@ describe('Values that are converted in place', () => {
     expect(icon(`width="${width}"`)).toEqual([{ src: 'a.png', width: expected }]);
   });
 
-  test('reads a width that is not a number as NaN, and keeps an empty width as an empty string', () => {
-    expect(icon('width="12px"')).toEqual([{ src: 'a.png', width: NaN }]);
-    expect(icon('width=""')).toEqual([{ src: 'a.png', width: '' }]);
+  test('leaves out a width that is empty or not a number', () => {
+    expect(icon('width="12px"')).toEqual([{ src: 'a.png' }]);
+    expect(icon('width=""')).toEqual([{ src: 'a.png' }]);
+    expect(icon('width=" "')).toEqual([{ src: 'a.png' }]);
+  });
+
+  test('leaves out a length that is not a number', () => {
+    expect(
+      parseXmltv(programme('<length units="minutes">about an hour</length>')).programmes?.[0].length,
+    ).toBeUndefined();
+    expect(parseXmltv(programme('<length units="minutes"> 60 </length>')).programmes?.[0].length).toEqual({
+      units: 'minutes',
+      value: 60,
+    });
   });
 
   test('reads a number in single quotes, without quotes and after a line break', () => {
@@ -686,13 +723,16 @@ describe('Values that are converted in place', () => {
   });
 
   test.each([
-    ['Yes', false],
-    ['yess', false],
-    ['y', false],
-  ])('reads guest="%s" on a person as false', (guest, expected) => {
+    ['Yes', true],
+    [' NO ', false],
+    ['yess', undefined],
+    ['y', undefined],
+  ])('reads guest="%s" on a person as %s', (guest, expected) => {
     const parsed = parseXmltv(programme(`<credits><actor guest="${guest}">A</actor></credits>`));
 
-    expect(parsed.programmes?.[0].credits?.actor).toEqual([{ guest: expected, value: 'A' }]);
+    expect(parsed.programmes?.[0].credits?.actor).toStrictEqual([
+      expected === undefined ? { value: 'A' } : { guest: expected, value: 'A' },
+    ]);
   });
 
   test('reads guest after a line break, where the usual reader does not apply', () => {
@@ -915,7 +955,7 @@ describe('The shape of the result', () => {
     expect(titles('a long title that is more than a few characters &amp; has an entity')).toEqual([
       { value: 'a long title that is more than a few characters & has an entity' },
     ]);
-    expect(titles('')).toEqual([{}]);
+    expect(titles('')).toBeUndefined();
     expect(parseXmltv('<tv><programme channel="a"><title>a</title ></programme></tv>').programmes?.[0].title).toEqual([
       { value: 'a' },
     ]);

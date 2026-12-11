@@ -620,6 +620,21 @@ describe('Skipping channels and programmes that cannot be written', () => {
     return { xml, calls };
   }
 
+  test('a parsed item with empty or unreadable optional values is still written', () => {
+    const xml =
+      '<tv><channel id="a"><display-name>A</display-name><display-name></display-name><icon width="x"/></channel>' +
+      '<programme start="20220331180000 +0000" stop="" channel="a"><title>T</title><desc lang="en"/>' +
+      '<credits><actor guest="maybe">A</actor><director/></credits><length units="minutes">long</length>' +
+      '<video><colour>sometimes</colour></video><rating system="x"></rating></programme></tv>';
+    const { xml: written, calls } = collect(parseXmltv(xml));
+
+    expect(calls).toEqual([]);
+    expect(written).toContain(
+      '<channel id="a"><display-name>A</display-name></channel><programme start="20220331180000 +0000" channel="a">' +
+        '<title>T</title><credits><actor>A</actor></credits><video></video></programme>',
+    );
+  });
+
   test('an invalid item is left out whole and the rest is written', () => {
     const { xml, calls } = collect(guide([good('one'), { ...good('two'), desc: [{ value: 5 }] }, good('three')]));
 
