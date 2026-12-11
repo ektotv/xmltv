@@ -1,4 +1,4 @@
-import { END_TIME, FIRST_TIME, FIRST_YEAR, isRealTime } from '../utils.ts';
+import { END_TIME, FIRST_TIME, FIRST_WRITTEN_YEAR, isRealTime } from '../utils.ts';
 import { DIGIT_0, MINUS, PLUS, SPACE } from './characters.ts';
 
 /**
@@ -44,11 +44,11 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
   const seconds = readTwoDigits(codes, start + 12);
   const offset = readTwoDigits(codes, start + 16) * 60 + readTwoDigits(codes, start + 18);
 
-  // A year below 1800, and a field out of range, are left to xmltvTimestampToUtcDate. Every
+  // A year that is too early, and a field out of range, are left to xmltvTimestampToUtcDate. Every
   // month has 28 days, so only a later day needs the length of its month.
   if (
     notDigits < 0 ||
-    year < FIRST_YEAR ||
+    year < FIRST_WRITTEN_YEAR ||
     month < 1 ||
     month > 12 ||
     hours > 23 ||

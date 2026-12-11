@@ -169,6 +169,12 @@ describe('xmltvTimestampToUtcDate', () => {
     expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
   });
 
+  test('reads a time written in 1799 that is in 1800 in UTC', () => {
+    expect(xmltvTimestampToUtcDate('17991231233000 -0100')).toEqual(new Date('1800-01-01T00:30:00Z'));
+    expect(xmltvTimestampToUtcDate('1799-12-31T23:30:00-01:00')).toEqual(new Date('1800-01-01T00:30:00Z'));
+    expect(xmltvTimestampToUtcDate('17991231233000 +0000').getTime()).toBeNaN();
+  });
+
   test('reads the first and last times in the years 1800 to 9999 in UTC', () => {
     expect(xmltvTimestampToUtcDate('99991231235959 +0000')).toEqual(new Date('9999-12-31T23:59:59Z'));
     expect(xmltvTimestampToUtcDate('18000101010000 +0100')).toEqual(new Date('1800-01-01T00:00:00Z'));

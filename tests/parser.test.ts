@@ -896,8 +896,9 @@ describe('Values that are converted in place', () => {
 
   test('leaves out a programme whose start is before 1800', () => {
     expect(starts('17991231235959 +0000', '00500101000000 +0000', '18000101003000 +0100')).toBeUndefined();
-    expect(starts('18000101000000 +0000', '18000101013000 +0100')).toEqual([
+    expect(starts('18000101000000 +0000', '18000101013000 +0100', '17991231233000 -0100')).toEqual([
       '1800-01-01T00:00:00.000Z',
+      '1800-01-01T00:30:00.000Z',
       '1800-01-01T00:30:00.000Z',
     ]);
   });

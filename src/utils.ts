@@ -18,10 +18,13 @@ function digits(text: string, start: number, end: number) {
  * A timestamp must be in the years 1800 to 9999 in UTC, so its year has four digits and
  * starts with at least 18. Anything else is invalid. A TV guide is about the near past
  * and future, and the oldest dates it needs are when a film was made, which is after 1800.
- * A timezone can move a time in 1800 or 9999 outside these years.
+ * The years are checked on the time in UTC, after its timezone is applied.
  */
 export const FIRST_YEAR = 1800;
 export const LAST_YEAR = 9999;
+// A time written in 1799 can be in 1800 in UTC, so the written year may be one less. An
+// earlier year cannot reach 1800, and Date.UTC would read years 0 to 99 as 1900 to 1999.
+export const FIRST_WRITTEN_YEAR = FIRST_YEAR - 1;
 // 1 January 1800 and 1 January 10000, in UTC
 export const FIRST_TIME = -5_364_662_400_000;
 export const END_TIME = 253_402_300_800_000;
@@ -69,7 +72,7 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
 
     // Date.UTC reads a month of 00 as December of the year before, so that is left to the
     // general approach, which reads it as January
-    if (year >= FIRST_YEAR && month >= 1 && isRealTime(year, month, day, hours, minutes, seconds)) {
+    if (year >= FIRST_WRITTEN_YEAR && month >= 1 && isRealTime(year, month, day, hours, minutes, seconds)) {
       const time = Date.UTC(year, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds);
 
       // A character that is not a digit makes the time NaN, and the general approach takes over.
@@ -234,7 +237,7 @@ function readLooseTimestamp(timestamp: string): Date {
   const month = givenMonth === 0 ? 1 : givenMonth;
 
   // A field that is out of range, such as month 13 or 30 February, gives an invalid Date
-  if (year < FIRST_YEAR || !isRealTime(year, month, day, hours, minutes, seconds)) {
+  if (year < FIRST_WRITTEN_YEAR || !isRealTime(year, month, day, hours, minutes, seconds)) {
     return new Date(NaN);
   }
 
