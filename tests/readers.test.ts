@@ -22,7 +22,9 @@ type Form = {
 
 const usual: Form = { gap: ' ', beforeEnd: '', between: '', quote: '"', reversed: false };
 
-function getAttributeValue(name: string): string {
+// The second copy of an element that is stored as a list gets different values, so that the
+// order of the list is checked
+function getAttributeValue(name: string, copy: number): string {
   const convert = attributeConverters[name];
 
   if (convert === TIMESTAMP) {
@@ -30,13 +32,13 @@ function getAttributeValue(name: string): string {
   }
 
   if (convert === NUMBER) {
-    return '10';
+    return copy === 1 ? '10' : '20';
   }
 
-  return convert === YES ? 'yes' : `${name} &amp; value`;
+  return convert === YES ? 'yes' : `${name} &amp; value${copy === 1 ? '' : ' ' + copy}`;
 }
 
-function getText(name: string): string {
+function getText(name: string, copy: number): string {
   if (name === 'date') {
     return '2021';
   }
@@ -45,24 +47,27 @@ function getText(name: string): string {
     return '60';
   }
 
-  return name === 'present' || name === 'colour' ? 'yes' : `${name} &lt;text&gt;`;
+  return name === 'present' || name === 'colour' ? 'yes' : `${name} &lt;text&gt;${copy === 1 ? '' : ' ' + copy}`;
 }
 
-function writeElement(name: string, form: Form, empty: boolean): string {
+function writeElement(name: string, form: Form, empty: boolean, copy = 1): string {
   const definition = definitions[name];
   const attributes = (definition.attributes ?? []).map(
-    (attribute) => `${form.gap}${attribute}=${form.quote}${getAttributeValue(attribute)}${form.quote}`,
+    (attribute) => `${form.gap}${attribute}=${form.quote}${getAttributeValue(attribute, copy)}${form.quote}`,
   );
-  const children = (definition.children ?? []).flatMap((child) => {
-    // An element that is stored as a list is written twice
-    const written = writeElement(child, form, empty);
-    return definitions[child].single === true ? [written] : [written, written];
-  });
+  // An element that is stored as a list is written twice
+  const childGroups = (definition.children ?? []).map((child) =>
+    definitions[child].single === true
+      ? [writeElement(child, form, empty)]
+      : [writeElement(child, form, empty, 1), writeElement(child, form, empty, 2)],
+  );
 
+  // The groups of children are reversed, and the copies in each group keep their order
   if (form.reversed) {
     attributes.reverse();
-    children.reverse();
+    childGroups.reverse();
   }
+  const children = childGroups.flat();
 
   const open = `<${name}${attributes.join('')}${form.beforeEnd}`;
 
@@ -74,7 +79,7 @@ function writeElement(name: string, form: Form, empty: boolean): string {
     return `${open}/>`;
   }
 
-  return empty ? `${open}></${name}>` : `${open}>${getText(name)}</${name}>`;
+  return empty ? `${open}></${name}>` : `${open}>${getText(name, copy)}</${name}>`;
 }
 
 const forms: [string, Form][] = [
@@ -107,8 +112,16 @@ describe('The readers for the usual form and the general reader', () => {
     expect(programme?.start).toEqual(new Date('2022-03-31T17:00:00.000Z'));
     expect(programme?.title).toEqual([
       { value: 'title <text>', lang: 'lang & value' },
-      { value: 'title <text>', lang: 'lang & value' },
+      { value: 'title <text> 2', lang: 'lang & value 2' },
     ]);
+    expect(programme?.review?.[1]).toEqual({
+      value: 'review <text> 2',
+      type: 'type & value 2',
+      source: 'source & value 2',
+      reviewer: 'reviewer & value 2',
+      lang: 'lang & value 2',
+    });
+    expect(programme?.icon?.[1]).toEqual({ src: 'src & value 2', width: 20, height: 20 });
     expect(programme?.credits?.actor?.[1].guest).toBe(true);
     expect(programme?.video).toEqual({
       present: true,

@@ -96,8 +96,10 @@ describe('XMLTV DTD', () => {
       ],
       channels: [{ icon: [{ src: 'one.png' }], displayName: [{ value: 'One' }], id: 'one' }],
     };
+    const xml = writeXmltv(xmltv);
 
-    expect(dtdError(writeXmltv(xmltv))).toBeNull();
+    expect(dtdError(xml)).toBeNull();
+    expect(parseXmltv(xml)).toEqual(xmltv);
   });
 
   test('an attribute value containing < is written as well-formed XML', () => {

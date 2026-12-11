@@ -203,6 +203,20 @@ describe('Malformed XML', () => {
     // A quadratic scan takes several seconds on these inputs
     expect(performance.now() - start).toBeLessThan(250);
   });
+
+  test('reads every item of the valid inputs above', () => {
+    const alternating = parseXmltv(
+      `<tv>${'<channel id="1"></channel><programme start="20220331180000 +0000" channel="1"><title>T</title></programme>'.repeat(20_000)}</tv>`,
+    );
+    expect(alternating.channels).toHaveLength(20_000);
+    expect(alternating.programmes).toHaveLength(20_000);
+
+    const outOfOrder = parseXmltv(programme('<desc>d</desc><title>t</title>'.repeat(20_000))).programmes?.[0];
+    expect(outOfOrder?.desc).toHaveLength(20_000);
+    expect(outOfOrder?.title).toHaveLength(20_001);
+
+    expect(parseXmltv(programme('<!-- c --><desc>d</desc>'.repeat(20_000))).programmes?.[0].desc).toHaveLength(20_000);
+  });
 });
 
 describe('Elements that differ from a plain text element', () => {

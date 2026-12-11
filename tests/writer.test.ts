@@ -566,6 +566,47 @@ describe('Skipping channels and programmes that cannot be written', () => {
     expect(seen).toEqual(['0', '2']);
   });
 
+  // A programme that records when the writer first reads it
+  const watched = (channel: string, events: string[]) => {
+    let read = false;
+    return {
+      start,
+      get channel() {
+        if (!read) {
+          events.push(`read ${channel}`);
+          read = true;
+        }
+        return channel;
+      },
+      title: [{ value: 'T' }],
+    };
+  };
+
+  test('with a batch size of 1, onInvalid is called before the next item is read', () => {
+    const events: string[] = [];
+
+    writeXmltv(guide([bad('1'), watched('2', events), bad('3'), watched('4', events)]), {
+      invalidBatch: 1,
+      onInvalid: (problems) => events.push(`report ${problems[0].index}`),
+    });
+
+    expect(events).toEqual(['report 0', 'read 2', 'report 2', 'read 4']);
+  });
+
+  test('throwing from onInvalid stops the write before the next item is read', () => {
+    const events: string[] = [];
+    const stop = () =>
+      writeXmltv(guide([good('1'), bad('2'), watched('3', events)]), {
+        invalidBatch: 1,
+        onInvalid: () => {
+          throw new Error('stop');
+        },
+      });
+
+    expect(stop).toThrow('stop');
+    expect(events).toEqual([]);
+  });
+
   test('throwing from onInvalid stops the write', () => {
     let calls = 0;
     const stop = () =>
