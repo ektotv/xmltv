@@ -6,7 +6,7 @@
 
 # @iptv/xmltv
 
-An extremely fast XMLTV parser and generator for Node and the browser. <br>Lightweight, dependency-free, and easy to use.
+An extremely fast XMLTV parser and generator for Node and the browser. <br>Lightweight and easy to use.
 
 ---
 
@@ -26,7 +26,7 @@ The average XMLTV file is pretty large, smaller ones around 20MB and larger ones
 ## ✨ Features
 
 - **Extremely** fast XMLTV parser and generator
-- Lightweight (3.74 kB gzipped)
+- Lightweight (15 kB gzipped, or 6 kB for an application that only writes)
 - No dependencies
 - ESM and CommonJS support
 - Supports Node and the browser
@@ -178,7 +178,7 @@ const channels: XmltvChannel[] = xmltv.channels;
     {
       displayName: [
         {
-          _value: "Channel One",
+          value: "Channel One",
           lang: "en",
         },
       ],
@@ -192,11 +192,11 @@ const channels: XmltvChannel[] = xmltv.channels;
       id: "channel_one",
       url: [
         {
-          _value: "https://example.com/channel_one",
+          value: "https://example.com/channel_one",
           system: "example",
         },
         {
-          _value: "https://example.com/channel_one_alternate",
+          value: "https://example.com/channel_one_alternate",
           system: "other_system",
         },
       ],
@@ -204,7 +204,7 @@ const channels: XmltvChannel[] = xmltv.channels;
     {
       displayName: [
         {
-          _value: "Channel Two: Minimum valid channel",
+          value: "Channel Two: Minimum valid channel",
         },
       ],
       id: "channel_two",
@@ -221,38 +221,40 @@ const channels: XmltvChannel[] = xmltv.channels;
       },
       category: [
         {
-          _value: "Crime",
+          value: "Crime",
           lang: "en",
         },
         {
-          _value: "Drama",
+          value: "Drama",
           lang: "en",
         },
       ],
       channel: "channel_one",
       clumpidx: "0/1",
-      country: {
-        _value: "US",
-      },
+      country: [
+        {
+          value: "US",
+        },
+      ],
       credits: {
         actor: [
           {
-            _value: "David Thompson",
+            value: "David Thompson",
             role: "Walter Johnson",
           },
           {
-            _value: "Ryan Lee",
+            value: "Ryan Lee",
             guest: true,
             image: [
               {
-                _value: "https://www.example.com/xxx.jpg",
+                value: "https://www.example.com/xxx.jpg",
                 type: "person",
               },
             ],
             role: "Karl James",
             url: [
               {
-                _value: "https://www.example.com/person/204",
+                value: "https://www.example.com/person/204",
                 system: "moviedb",
               },
             ],
@@ -260,71 +262,71 @@ const channels: XmltvChannel[] = xmltv.channels;
         ],
         adapter: [
           {
-            _value: "William Brown",
+            value: "William Brown",
           },
         ],
         commentator: [
           {
-            _value: "James Wilson",
+            value: "James Wilson",
           },
         ],
         composer: [
           {
-            _value: "Max Wright",
+            value: "Max Wright",
           },
         ],
         director: [
           {
-            _value: "Samuel Jones",
+            value: "Samuel Jones",
           },
         ],
         editor: [
           {
-            _value: "Nora Peterson",
+            value: "Nora Peterson",
           },
         ],
         guest: [
           {
-            _value: "Lucas Martin",
+            value: "Lucas Martin",
           },
           {
-            _value: "Emily Parker",
+            value: "Emily Parker",
           },
           {
-            _value: "Oliver Nelson",
+            value: "Oliver Nelson",
           },
         ],
         presenter: [
           {
-            _value: "Amanda Johnson",
+            value: "Amanda Johnson",
           },
         ],
         producer: [
           {
-            _value: "Emily Davis",
+            value: "Emily Davis",
           },
         ],
         writer: [
           {
-            _value: "Samuel Jones",
+            value: "Samuel Jones",
           },
         ],
       },
       date: new Date("2022-04-01T00:00:00.000Z"),
       desc: [
         {
-          _value:
+          value:
             "This programme entry showcases all possible features of the DTD",
           lang: "en",
         },
       ],
       episodeNum: [
         {
-          _value: "S01E01",
+          value: "S01E01",
           system: "onscreen",
         },
         {
-          _value: "1.1.",
+          value: "1.1.",
           system: "xmltv_ns",
         },
       ],
@@ -337,14 +339,14 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       image: [
         {
-          _value: "https://tvdb.com/programme_one_poster_1.jpg",
+          value: "https://tvdb.com/programme_one_poster_1.jpg",
           orient: "P",
           size: 1,
           system: "tvdb",
           type: "poster",
         },
         {
-          _value: "https://tvdb.com/programme_one_backdrop_3.jpg",
+          value: "https://tvdb.com/programme_one_backdrop_3.jpg",
           orient: "L",
           size: 3,
           system: "tvdb",
@@ -353,33 +355,33 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       keyword: [
         {
-          _value: "methamphetamine",
+          value: "methamphetamine",
           lang: "en",
         },
         {
-          _value: "cancer",
+          value: "cancer",
           lang: "en",
         },
       ],
       language: {
-        _value: "English",
+        value: "English",
       },
       lastChance: {
-        _value: "Last time on this channel",
+        value: "Last time on this channel",
         lang: "en",
       },
       length: {
-        _value: 60,
+        value: 60,
         units: "minutes",
       },
       new: true,
       origLanguage: {
-        _value: "French",
+        value: "French",
         lang: "en",
       },
       pdcStart: new Date("2022-03-31T18:00:00.000Z"),
       premiere: {
-        _value: "First time on British TV",
+        value: "First time on British TV",
       },
       previouslyShown: {
         channel: "channel_two",
@@ -398,14 +400,14 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       review: [
         {
-          _value: "This is a fantastic show!",
+          value: "This is a fantastic show!",
           lang: "en",
           reviewer: "Joe Bloggs",
           source: "Rotten Tomatoes",
           type: "text",
         },
         {
-          _value: "https://example.com/programme_one_review",
+          value: "https://example.com/programme_one_review",
           lang: "en",
           reviewer: "Joe Bloggs",
           source: "Rotten Tomatoes",
@@ -428,20 +430,20 @@ const channels: XmltvChannel[] = xmltv.channels;
       stop: new Date("2022-03-31T19:00:00.000Z"),
       subTitle: [
         {
-          _value: "Pilot",
+          value: "Pilot",
           lang: "en",
         },
       ],
       subtitles: [
         {
           language: {
-            _value: "English",
+            value: "English",
           },
           type: "teletext",
         },
         {
           language: {
-            _value: "Spanish",
+            value: "Spanish",
             lang: "en",
           },
           type: "onscreen",
@@ -449,17 +451,17 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       title: [
         {
-          _value: "Programme One",
+          value: "Programme One",
           lang: "en",
         },
       ],
       url: [
         {
-          _value: "https://example.com/programme_one",
+          value: "https://example.com/programme_one",
           system: "tvdb",
         },
         {
-          _value: "https://example.com/programme_one_2",
+          value: "https://example.com/programme_one_2",
         },
       ],
       video: {
@@ -476,7 +478,7 @@ const channels: XmltvChannel[] = xmltv.channels;
       start: new Date("2022-03-31T18:00:00.000Z"),
       title: [
         {
-          _value: "Programme Two: The minimum valid programme",
+          value: "Programme Two: The minimum valid programme",
         },
       ],
     },
@@ -497,54 +499,146 @@ const xml = writeXmltv(xmltvObject);
 console.log(xml); // <tv>...</tv>
 ```
 
-Or from a XMLTV DOM tree:
+Elements are always written in the order the XMLTV DTD requires, whatever order the keys of your object are in.
+
+### Content that is not in the XMLTV DTD
+
+Many guides add their own attributes and elements, such as a channel number in `<lcn>`. These are kept when parsing and written back when writing:
+
+- Attributes the DTD does not have are stored in `extraAttributes` on the element they were found on.
+- Child elements the DTD does not have are stored in `extra`, in the order they appear.
 
 ```typescript
-const xml = writeXmltv(xmltvDom, { fromDom: true });
-console.log(xml); // <tv>...</tv>
+const guide = parseXmltv(
+  '<tv><channel id="one" uniqueID="u1"><display-name>One</display-name><lcn>5</lcn></channel></tv>',
+);
+
+console.log(guide.channels[0].extraAttributes); // { uniqueID: 'u1' }
+console.log(guide.channels[0].extra); // [{ name: 'lcn', value: '5' }]
 ```
 
-If you want to go even faster you can parse the file into a DOM tree and then traverse it yourself:
+An extra element can have `attributes`. An element that holds only text has it in `value`. An element that holds other elements has `children`, which lists the child elements and the text between them in the order they appear:
 
 ```typescript
-const xml = '...'; // XMLTV file contents
-const parsed = parseXmltv(xml, { asDom: true });
-// or import { parser } from '@iptv/xmltv';
-// const parsed = parser(xml);
-
-// `parsed` is now a list of XmltvNode objects
-// which can be traversed using the `children` property
-// and attributes can be accessed using the `attributes` property
-// (see the XmltvNode interface for more details)
-
-// this is not the most efficient way to do this, but it's a good example
-const programmes = parsed
-  .find((node) => {
-    // find the <tv> tag
-    return node.tagName === 'tv';
-  })
-  .children.filter((node) => {
-    // filter it's children for <programme> tags
-    return node.tagName === 'programme';
-  })
-  .map((programme) => {
-    // return a Programme object for each <programme> tag
-    return {
-      title: programme.children.find((t) => t.tagName === 'title').children[0],
-      start: new Date(programme.attributes.start),
-      stop: new Date(programme.attributes.stop),
-      channel: programme.attributes.channel,
-    };
-  });
+// <note>Hello <b>world</b>!</note>
+{ name: 'note', children: ['Hello ', { name: 'b', value: 'world' }, '!'] }
 ```
+
+Whitespace between child elements, such as indentation, is left out.
+
+`extra` is kept on `tv`, `channel`, `programme`, `credits`, the people in the credits, `video`, `audio`, `subtitles`, `rating` and `star-rating`. Unknown children of other elements are dropped.
+
+To write a file that only has what the DTD allows, turn extensions off:
+
+```typescript
+const xml = writeXmltv(guide, { extensions: false });
+```
+
+### Indented output
+
+`writeXmltv` writes the whole document on one line. Pass `indent` to write each element on its own line. The value is the text that each level is indented with, and it may only have spaces and tabs.
+
+```typescript
+const xml = writeXmltv(guide, { indent: '  ' });
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE tv SYSTEM "xmltv.dtd">
+<tv>
+  <programme start="20220331180000 +0000" channel="one">
+    <title lang="en">News</title>
+    <credits>
+      <presenter>Ann<image>ann.jpg</image></presenter>
+    </credits>
+  </programme>
+</tv>
+```
+
+An element that holds text is kept on one line, together with any elements inside it, so the text is the same when the file is parsed again. Indented output takes about half as long again to write as output on one line.
+
+### Writing only channels or only programmes
+
+`includeChannels` and `includeProgrammes` leave out all the channels or all the programmes. What is left out is not checked.
+
+```typescript
+const channelsOnly = writeXmltv(guide, { includeProgrammes: false });
+const programmesOnly = writeXmltv(guide, { includeChannels: false });
+```
+
+The XMLTV DTD allows a programme whose channel is not in the guide, so such programmes are written by default. Pass `dropProgrammesWithoutChannels: true` to leave out every programme whose channel is not written. It cannot be used with `includeChannels: false`, because every programme would then be left out, and `writeXmltv` throws a `TypeError` instead.
+
+| Option                          | Default |
+| ------------------------------- | ------- |
+| `includeChannels`               | `true`  |
+| `includeProgrammes`             | `true`  |
+| `dropProgrammesWithoutChannels` | `false` |
+
+### Errors
+
+`parseXmltv` throws when a tag is closed by the wrong close tag, or when the file ends inside an element. The message has the line and column.
+
+```typescript
+parseXmltv('<tv><channel></tv>');
+// Error: Unexpected close tag </tv> (expected </channel>) at line 1, column 18
+```
+
+`parseXmltv` does not throw for a value it cannot read. It leaves the value out or changes it, so that every object it returns can be written and reads back the same:
+
+- An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
+- A channel with no `id` or display name, or a programme with no `start`, `channel` or title, is left out, because the DTD requires them. The programmes of a channel that is left out are left out too, unless another channel with the same id is kept.
+- An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
+- A timestamp must be in the years 1800 to 9999 in UTC, so its year has four digits and starts with at least 18. Any other timestamp is left out. A guide covers the near past and future, and the oldest dates it needs are when a film was made.
+- An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.
+- Whitespace at the start and end of text is removed, including whitespace inside a CDATA section or written as a character reference such as `&#32;`.
+- Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
+
+Parsing stops at `</tv>`. Anything after it other than whitespace, comments and processing instructions is ignored, and `parseXmltv` prints a warning with `console.warn` that gives its line and column.
+
+`writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.
+
+It also leaves out a channel or programme that breaks one of these rules from the XMLTV DTD:
+
+- A channel needs an `id` and at least one `displayName`.
+- A programme needs a `start`, a `channel` and at least one `title`.
+- An `icon` needs a `src`, a `length` needs `units` and a `review` needs a `type`.
+- Every date must be in the years 1800 to 9999 in UTC.
+- These attributes must have a value from the list the DTD gives: `units` on `length`, `type` on `review`, `subtitles` and `image`, and `size` and `orient` on `image`.
+
+These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD, with one exception: the writer does not check for characters that XML does not allow, such as control characters, because the check would slow every write. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
+
+When a channel is left out and no other channel with its id is written, the programmes for it are left out too, so that no programme refers to a channel the guide had and lost. Each of those programmes is reported, for example `Skipped programmes[5]: its channel "a" was left out`.
+
+By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself. The messages can include values from the guide, such as a channel id, so pass `onInvalid` if those values should not reach your logs.
+
+```typescript
+const xml = writeXmltv(guide, {
+  onInvalid: (problems) => {
+    console.log(problems);
+    // [{ section: 'programmes', index: 7, message: 'Skipped programmes[7]: title must be an array, got string' }]
+  },
+});
+```
+
+`invalidBatch` sets how many skipped items are collected before `onInvalid` is called.
+
+| `invalidBatch`       | When `onInvalid` is called                                      |
+| -------------------- | --------------------------------------------------------------- |
+| `Infinity` (default) | Once, after the last item, with every skipped item              |
+| A number above 1     | Each time that many items have been skipped, then with the rest |
+| 1 or less            | For each skipped item, as it happens                            |
+
+Throw from `onInvalid` to stop the write. With `invalidBatch: 1` this stops at the first invalid item.
+
+`writeXmltv` throws a `TypeError` when the problem is outside a channel or programme, for example when `programmes` is not an array.
 
 ---
 
 ## ⚡ Performance
 
-This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than other popular XMLTV libraries, including [epg-parser](https://www.npmjs.com/package/epg-parser) and [xmltv](https://www.npmjs.com/package/xmltv). It also beats [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser).
+This library has been optimized for parsing and generating XMLTV files quickly and efficiently. In my benchmarks, it performs better than [epg-parser](https://www.npmjs.com/package/epg-parser), [xmltv](https://www.npmjs.com/package/xmltv) and [fast-xml-parser](https://www.npmjs.com/package/fast-xml-parser). Against [epg-tools](https://www.npmjs.com/package/epg-tools) it parses about three times faster and writes two to three times faster.
 
-The speed of this library is down to the implementation of the XML DOM tree parser [tXml](https://www.npmjs.com/package/txml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
+The parser reads the XML once and builds the `Xmltv` object as it goes, without building a tree of generic XML nodes first. It has a reader for the usual way each element is written, and a general reader for everything else. The writer has a function for each kind of element, and it reuses the markup that repeats from one programme to the next. The scanning approach comes from [tXml](https://www.npmjs.com/package/txml) and [Eksml](https://github.com/evoactivity/eksml). To learn more about the optimisations made by tXml please read [this blog post](https://tnickel.de/2020/08/30/2020-08-how-the-fastest-xml-parser-is-build/) by [@TobiasNickel](https://github.com/TobiasNickel).
 
 ### Benchmarks
 
@@ -552,46 +646,7 @@ The speed of this library is down to the implementation of the XML DOM tree pars
   <img src="ludicrous.gif" />
 </picture>
 
-#### Parsing XMLTV file (c1-p1.xml)
-
-<table>
-  <thead>
-    <tr>
-        <th align="left"></th>
-        <th align="left">Library</th>
-        <th align="left">Ops/sec</th>
-      </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th></th>
-      <th align="left">@iptv/xmltv</th>
-      <td align="right">1,094,286</td>
-    </tr>
-    <tr>
-      <th>🟢</th>
-      <th align="left">@iptv/xmltv (DOM only)</th>
-      <td align="right">1,246,439</td>
-    </tr>
-    <tr>
-      <th></th>
-      <th align="left">fast-xml-parser</th>
-      <td align="right">426,947</td>
-    </tr>
-    <tr>
-      <th>🔴</th>
-      <th align="left">epg-parser</th>
-      <td align="right">96,468</td>
-    </tr>
-    <tr>
-      <th></th>
-      <th align="left">xmltv</th>
-      <td align="right">14,750</td>
-    </tr>
-</tbody>
-</table>
-
-#### Writing XMLTV file (c1-p1.xml)
+#### Parsing a small XMLTV file (example.xml, 5 KiB)
 
 <table>
   <thead>
@@ -603,14 +658,126 @@ The speed of this library is down to the implementation of the XML DOM tree pars
   </thead>
   <tbody>
     <tr>
-      <th align="left">🟢</th>
+      <th>🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">2,920,103</td>
+      <td align="right">134,574</td>
     </tr>
     <tr>
-      <th align="left">🔴</th>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">43,114</td>
+    </tr>
+    <tr>
+      <th></th>
       <th align="left">fast-xml-parser</th>
-      <td align="right">1,257,938</td>
+      <td align="right">5,884</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-parser</th>
+      <td align="right">3,774</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">xmltv</th>
+      <td align="right">3,366</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Parsing a large XMLTV file (dense guide, 2,778 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">189.3</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">50.8</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">7.8</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">xmltv</th>
+      <td align="right">4.8</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">epg-parser</th>
+      <td align="right">3.9</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Writing a small XMLTV file (example.xml, 5 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">192,603</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">60,512</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">11,745</td>
+    </tr>
+  </tbody>
+</table>
+
+#### Writing a large XMLTV file (dense guide, 2,778 KiB)
+
+<table>
+  <thead>
+    <tr>
+      <th align="left"></th>
+      <th align="left">Library</th>
+      <th align="left">Ops/sec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>🟢</th>
+      <th align="left">@iptv/xmltv</th>
+      <td align="right">168.6</td>
+    </tr>
+    <tr>
+      <th></th>
+      <th align="left">epg-tools</th>
+      <td align="right">70.2</td>
+    </tr>
+    <tr>
+      <th>🔴</th>
+      <th align="left">fast-xml-parser</th>
+      <td align="right">14.2</td>
     </tr>
   </tbody>
 </table>
@@ -646,29 +813,29 @@ The speed of this library is down to the implementation of the XML DOM tree pars
     <tr>
       <th align="left">🟢</th>
       <th align="left">@iptv/xmltv</th>
-      <td align="right">~60 μs</td>
-      <td align="right">~1.24 ms</td>
-      <td align="right">~39 ms</td>
-      <td align="right">~342 ms</td>
-      <td align="right">~980 ms</td>
-      <td align="right">~2.15 s</td>
-      <td align="right">~5.37 s</td>
+      <td align="right">~1 μs</td>
+      <td align="right">~41 μs</td>
+      <td align="right">~3 ms</td>
+      <td align="right">~48 ms</td>
+      <td align="right">~126 ms</td>
+      <td align="right">~236 ms</td>
+      <td align="right">~475 ms</td>
     </tr>
     <tr>
       <th align="left">🔴</th>
       <th align="left">epg-parser</th>
-      <td align="right">~362 μs</td>
-      <td align="right">~9.83 ms</td>
-      <td align="right">~256 ms</td>
-      <td align="right">~2.25 s</td>
-      <td align="right">~6.26 s</td>
-      <td align="right">~13 s</td>
-      <td align="right">~28 s</td>
+      <td align="right">~15 μs</td>
+      <td align="right">~1.98 ms</td>
+      <td align="right">~183 ms</td>
+      <td align="right">~1.84 s</td>
+      <td align="right">~4.59 s</td>
+      <td align="right">~10 s</td>
+      <td align="right">~23 s</td>
     </tr>
   </tbody>
 </table>
 
-<p><sup>I used nanobench to get the above times. Nanobench doesn't support the xmltv's event based architecture, so is not included in file parsing timings.</sup></p>
+<p><sup>The ops/sec tables come from <code>pnpm run benchmark</code>. The dense guide is generated by <code>tests/fixtures/denseGuide.ts</code> and has 20 channels and 1,440 programmes, where every programme uses most of the elements in the DTD. The file timings are the median time of repeated <code>parseXmltv</code> calls in one Node process. Both use the built <code>dist/xmltv.js</code> on Node 26. The xmltv library is event based, so it is not included in the file parsing timings.</sup></p>
 
 <p><sup>These benchmarks were run on a 2021 MacBook Pro M1 Max (10 cores) with 64 GB of RAM.</sup></p>
 
@@ -682,7 +849,7 @@ Even though it's fast and it won't block for long, this will block your main thr
 
 ### Streaming Support
 
-My initial intent writing this library was to build a streaming parser, however I found the approach of [tXml](https://github.com/TobiasNickel/txml) to be much faster than other methods I tried. There are some issues upstream I'd like to help fix before I can add streaming support but it is something I'd like to do.
+A streaming parser that reads a file in chunks and gives you one channel or programme at a time, so that a large guide never has to be held in memory. This is planned and not built yet.
 
 ### CLI Module
 
@@ -692,11 +859,11 @@ A command line program that can be piped around to convert files from one format
 
 ### Generic XML Parsing
 
-This library is designed to parse and generate XMLTV files only. It is not designed to be a generic XML parser or generator. If you need to parse generic XML files, you should use the excellent [tXml](https://github.com/TobiasNickel/txml) library instead.
+This library is designed to parse and generate XMLTV files only. It is not designed to be a generic XML parser or generator. If you need to parse generic XML files, you should use [Eksml](https://github.com/evoactivity/eksml) or [tXml](https://github.com/TobiasNickel/txml) instead.
 
 ### Altering the Shape of the Data
 
-The shape of the `Xmltv` type is designed to match the [XMLTV DTD](https://raw.githubusercontent.com/XMLTV/xmltv/master/xmltv.dtd) as closely as possible. If you need a different object you can traverse the DOM tree yourself and convert it to your desired shape.
+The shape of the `Xmltv` type is designed to match the [XMLTV DTD](https://raw.githubusercontent.com/XMLTV/xmltv/master/xmltv.dtd) as closely as possible. If you need a different object you can convert the `Xmltv` object to your desired shape.
 
 ---
 
@@ -721,4 +888,4 @@ This project uses [release-plan](https://github.com/embroider-build/release-plan
 
 This library is licensed under the [MIT License](https://github.com/ektotv/xmltv/LICENSE.md) and is free to use in both open source and commercial projects.
 
-The parser is based on the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel).
+The parser builds on the approach of [Eksml](https://github.com/evoactivity/eksml) and the [tXml](https://github.com/TobiasNickel/txml) library by [@TobiasNickel](https://github.com/TobiasNickel). The XML entity decoder is copied from Eksml.

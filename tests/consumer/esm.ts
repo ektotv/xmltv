@@ -4,12 +4,11 @@ import { parseXmltv, writeXmltv } from '@iptv/xmltv';
 import type { Xmltv, XmltvProgramme } from '@iptv/xmltv';
 
 const parsed: Xmltv = parseXmltv('<tv></tv>');
-const dom = parseXmltv('<tv></tv>', { asDom: true });
 
 const programmes: XmltvProgramme[] = parsed.programmes ?? [];
 const firstStart: Date | undefined = programmes[0]?.start;
 
 const fromObject: string = writeXmltv(parsed);
-const fromDom: string = writeXmltv(dom, { fromDom: true });
+const withoutExtensions: string = writeXmltv(parsed, { extensions: false });
 
-export { firstStart, fromDom, fromObject };
+export { firstStart, fromObject, withoutExtensions };

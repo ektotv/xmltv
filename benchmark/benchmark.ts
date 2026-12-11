@@ -6,9 +6,10 @@ import epgParser from 'epg-parser';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import xmltv from 'xmltv';
 import { parseXmltv, writeXmltv } from '../src/main.ts';
-import type { XmltvAttributes, XmltvTags } from '../src/xmltvTagsAttributes.ts';
-import { xmltvAttributeTranslations, xmltvTagTranslations } from '../src/xmltvTranslations.ts';
 import { files } from '../tests/fixtures/files.ts';
+
+// The same names @iptv/xmltv uses, eg `display-name` becomes `displayName`
+const camelCase = (name: string) => name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
 
 // These options bring fast-xml-parser to feature parity with @iptv/xmltv
 const fxpParser = new XMLParser({
@@ -17,12 +18,8 @@ const fxpParser = new XMLParser({
   parseTagValue: true,
   preserveOrder: true,
   trimValues: true,
-  transformTagName: (tag) => {
-    return xmltvTagTranslations.get(tag as XmltvTags) || tag;
-  },
-  transformAttributeName: (tag) => {
-    return xmltvAttributeTranslations.get(tag as XmltvAttributes) || tag;
-  },
+  transformTagName: camelCase,
+  transformAttributeName: camelCase,
 });
 
 const file = files[0];
@@ -30,17 +27,14 @@ const xmltvString = fs.readFileSync(`./tests/fixtures/${file}`, {
   encoding: 'utf-8',
 });
 
-const parsed = parseXmltv(xmltvString, { asDom: true });
+const parsed = parseXmltv(xmltvString);
 
 const fxpParsed = fxpParser.parse(xmltvString);
 
 suite(
   'XMLTV Parsing',
-  add('@iptv/xmltv full parse', () => {
+  add('@iptv/xmltv', () => {
     parseXmltv(xmltvString);
-  }),
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
   }),
   // add("txml", () => {
   //   txml.parse(xmltvString);
@@ -80,7 +74,7 @@ suite(
 suite(
   'Creating XML',
   add('@iptv/xmltv creating xml', () => {
-    writeXmltv(parsed, { fromDom: true });
+    writeXmltv(parsed);
   }),
   add('fast-xml-parser XMLBuilder', () => {
     const builder = new XMLBuilder({

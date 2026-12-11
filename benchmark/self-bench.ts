@@ -13,20 +13,20 @@ const xmltvString = fs.readFileSync(`./tests/fixtures/${file}`, {
 
 suite(
   'XMLTV Parsing',
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
+  add('@iptv/xmltv parse', () => {
+    parseXmltv(xmltvString);
   }),
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
+  add('@iptv/xmltv parse', () => {
+    parseXmltv(xmltvString);
   }),
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
+  add('@iptv/xmltv parse', () => {
+    parseXmltv(xmltvString);
   }),
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
+  add('@iptv/xmltv parse', () => {
+    parseXmltv(xmltvString);
   }),
-  add('@iptv/xmltv DOM parse', () => {
-    parseXmltv(xmltvString, { asDom: true });
+  add('@iptv/xmltv parse', () => {
+    parseXmltv(xmltvString);
   }),
   cycle(),
   complete(),

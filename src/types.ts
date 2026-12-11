@@ -1,4 +1,46 @@
 /**
+ * An element that is not in the XMLTV DTD, kept so that it can be written back.
+ *
+ * @example
+ * // <lcn>5</lcn>
+ * { name: 'lcn', value: '5' }
+ *
+ * // <crid type="series">abc<part>1</part> def</crid>
+ * {
+ *   name: 'crid',
+ *   attributes: { type: 'series' },
+ *   children: ['abc', { name: 'part', value: '1' }, ' def'],
+ * }
+ */
+export type XmltvExtraElement = {
+  name: string;
+  attributes?: Record<string, string>;
+  /**
+   * The text of an element that has no child elements, without the whitespace around it
+   */
+  value?: string;
+  /**
+   * The child elements and the text between them, in the order they appear. Text that is
+   * only whitespace, such as indentation, is left out.
+   */
+  children?: (XmltvExtraElement | string)[];
+};
+
+/**
+ * Attributes on an element that are not in the XMLTV DTD
+ */
+export type XmltvExtraAttributes = {
+  extraAttributes?: Record<string, string>;
+};
+
+/**
+ * Attributes and child elements that are not in the XMLTV DTD
+ */
+export type XmltvExtras = XmltvExtraAttributes & {
+  extra?: XmltvExtraElement[];
+};
+
+/**
  * A representation of XMLTV data in TypeScript.
  *
  * @see http://wiki.xmltv.org/index.php/XmltvFormat
@@ -26,7 +68,7 @@
  * "3" is > 400px in its largest dimension
  * Multiple images of different sizes is permitted (e.g. small poster and large poster).
  */
-export type XmltvImage = {
+export type XmltvImage = XmltvExtraAttributes & {
   /**
    * Type of image
    */
@@ -35,7 +77,7 @@ export type XmltvImage = {
   /**
    * URL of the image
    */
-  _value: string;
+  value: string;
 
   /**
    * Size of the image
@@ -68,7 +110,7 @@ export type XmltvImage = {
  * It could be 'person' (general portfolio picture of the person) or 'character'
  * (photo taken from the programme showing the actor in character).
  */
-export type XmltvCreditImage = XmltvImage & {
+export type XmltvCreditImage = Omit<XmltvImage, 'type'> & {
   /**
    * Type of image
    */
@@ -78,21 +120,11 @@ export type XmltvCreditImage = XmltvImage & {
 /**
  * A representation of a person in an XMLTV programme object.
  */
-export type XmltvPerson = {
+export type XmltvPerson = XmltvExtras & {
   /**
    * The name of the person.
    */
-  _value: string;
-
-  /**
-   * The role of the actor in the programme eg Bryan Cranston's role in Breaking Bad is "Walter White".
-   */
-  role?: string;
-
-  /**
-   * Whether the person is a guest star or a regular cast member.
-   */
-  guest?: boolean;
+  value: string;
 
   /**
    * An image of the person.
@@ -103,6 +135,22 @@ export type XmltvPerson = {
    * The URL of the person.
    */
   url?: XmltvUrl[];
+};
+
+/**
+ * An actor in an XMLTV programme object. The DTD allows `role` and `guest` only on actors.
+ * On other people they are kept in `extraAttributes`.
+ */
+export type XmltvActor = XmltvPerson & {
+  /**
+   * The role of the actor in the programme eg Bryan Cranston's role in Breaking Bad is "Walter White".
+   */
+  role?: string;
+
+  /**
+   * Whether the actor is a guest star or a regular cast member.
+   */
+  guest?: boolean;
 };
 
 /**
@@ -118,7 +166,7 @@ export type XmltvPerson = {
  *
  * URL can be, for example, a link to a webpage with more information about the actor, director, etc..
  */
-export type XmltvCredits = {
+export type XmltvCredits = XmltvExtras & {
   /**
    * The director(s) of the programme.
    */
@@ -127,7 +175,7 @@ export type XmltvCredits = {
   /**
    * The actor(s) in the programme.
    */
-  actor?: XmltvPerson[];
+  actor?: XmltvActor[];
 
   /**
    * The writer(s) of the programme.
@@ -173,11 +221,11 @@ export type XmltvCredits = {
 /**
  * A way to define multiple strings with different langs for the same value.
  */
-type XmltvStringWithLang = {
+type XmltvStringWithLang = XmltvExtraAttributes & {
   /**
    * The value of the string
    */
-  _value: string;
+  value: string;
 
   /**
    * The lang code of the string eg. "en" for English, "es" for Spanish, etc.
@@ -250,7 +298,7 @@ export type XmltvLastChance = XmltvStringWithLang;
  * can be used within the channel and programme elements to provide visual information
  * about the channel or programme being described.
  */
-export type XmltvIcon = {
+export type XmltvIcon = XmltvExtraAttributes & {
   /**
    * URL of the icon
    */
@@ -270,11 +318,11 @@ export type XmltvIcon = {
 /**
  * Object describing a URL, used in the programme and channel objects.
  */
-export type XmltvUrl = {
+export type XmltvUrl = XmltvExtraAttributes & {
   /**
    * Value of the URL
    */
-  _value: string;
+  value: string;
 
   /**
    * System of the URL, eg "imdb", "thetvdb", etc.
@@ -285,7 +333,7 @@ export type XmltvUrl = {
 /**
  * Episode number
  */
-export type XmltvEpisodeNumber = {
+export type XmltvEpisodeNumber = XmltvExtraAttributes & {
   /**
    * The episode number as a standard SxxExx string.
    * This is the preferred way to specify the episode number.
@@ -295,13 +343,13 @@ export type XmltvEpisodeNumber = {
   /**
    * The episode number as a XMLTV episode number string eg. "2.3.2".
    */
-  _value?: string;
+  value?: string;
 };
 
 /**
  * Object describing details of the programme's video
  */
-export type XmltvVideo = {
+export type XmltvVideo = XmltvExtras & {
   /**
    * Whether this programme has a picture (no, in the case of radio stations broadcast
    * on TV or 'Blue'). If this attribute is missing, it is assumed to be `true`.
@@ -327,7 +375,7 @@ export type XmltvVideo = {
 /**
  * The programme rating eg TV-MA, PG, etc.
  */
-export type XmltvRating = {
+export type XmltvRating = XmltvExtras & {
   /**
    * Value of the rating
    */
@@ -351,7 +399,7 @@ export type XmltvRating = {
  * `stereo`: Description of the stereo-ness of the sound.  Legal values
  * are currently `mono`,`stereo`,`dolby`,`dolby digital`,`bilingual` and `surround`.
  */
-export type XmltvAudio = {
+export type XmltvAudio = XmltvExtras & {
   /**
    * Whether this programme has any sound at all.
    */
@@ -372,11 +420,11 @@ export type XmltvAudio = {
  * - eg if a two hour film is cut to 110 minutes and then padded with 20 minutes of advertising,
  * length will be 110 minutes even though end time minus start time is 130 minutes.
  */
-export type XmltvLength = {
+export type XmltvLength = XmltvExtraAttributes & {
   /**
    * The length of the programme
    */
-  _value: number;
+  value: number;
 
   /**
    * The units of the length
@@ -393,7 +441,7 @@ export type XmltvLength = {
  * You can have multiple subtitle streams to handle different langs.
  * lang for subtitles is specified in the same way as for programmes.
  */
-export type XmltvSubtitle = {
+export type XmltvSubtitle = XmltvExtras & {
   type?: 'teletext' | 'onscreen' | 'deaf-signed';
   language?: XmltvStringWithLang;
 };
@@ -405,7 +453,7 @@ export type XmltvSubtitle = {
  * Similarly you can omit the 'start' attribute if you don't know when the previous transmission
  * was (though you can of course give just the year, etc.).
  */
-export type XmltvPreviouslyShown = {
+export type XmltvPreviouslyShown = XmltvExtraAttributes & {
   start?: Date;
   channel?: string;
 };
@@ -414,11 +462,11 @@ export type XmltvPreviouslyShown = {
  * A review of the programme.
  * Either the text of the review, or a URL that links to it.
  */
-export type XmltvReview = {
+export type XmltvReview = XmltvExtraAttributes & {
   /**
    * The value of this element must be either the text of the review, or a URL that links to it.
    */
-  _value: string;
+  value: string;
 
   /**
    * The type of review
@@ -441,7 +489,7 @@ export type XmltvReview = {
   lang?: string;
 };
 
-export type XmltvStarRating = {
+export type XmltvStarRating = XmltvExtras & {
   /**
    * The value of this element should be 'N / M', for example one star out of a possible five stars would be '1 / 5'.
    */
@@ -461,7 +509,7 @@ export type XmltvStarRating = {
 /**
  * Object describing a programme
  */
-export type XmltvProgramme = {
+export type XmltvProgramme = XmltvExtras & {
   /**
    * The channel id for the program (see `XmltvChannel`)
    * This is a string that uniquely identifies the channel on which the programme is broadcast.
@@ -482,9 +530,9 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   title: [
-   *     { _value: 'The Simpsons', lang: 'en' },
-   *     { _value: 'Los Simpson', lang: 'es' },
-   *     { _value: 'Les Simpson', lang: 'fr' },
+   *     { value: 'The Simpsons', lang: 'en' },
+   *     { value: 'Los Simpson', lang: 'es' },
+   *     { value: 'Les Simpson', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -560,7 +608,7 @@ export type XmltvProgramme = {
    * @example
    * ```typescript
    * {
-   *   showView: '123456'
+   *   showview: '123456'
    * }
    * ```
    */
@@ -578,7 +626,7 @@ export type XmltvProgramme = {
    * @example
    * ```typescript
    * {
-   *   videoPlus: 'V123456'
+   *   videoplus: 'V123456'
    * }
    * ```
    */
@@ -611,9 +659,9 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   subTitle: [
-   *     { _value: 'Treehouse of Horror XXVII', lang: 'en' },
-   *     { _value: 'El árbol de los horrores XXVII', lang: 'es' },
-   *     { _value: "Le manoir de l'horreur XXVII", lang: 'fr' },
+   *     { value: 'Treehouse of Horror XXVII', lang: 'en' },
+   *     { value: 'El árbol de los horrores XXVII', lang: 'es' },
+   *     { value: "Le manoir de l'horreur XXVII", lang: 'fr' },
    *   ]
    * }
    * ```
@@ -627,9 +675,9 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   desc: [
-   *     { _value: 'The Simpsons go to a haunted house.', lang: 'en' },
-   *     { _value: 'Los Simpson van a una casa embrujada.', lang: 'es' },
-   *     { _value: 'Les Simpson vont dans une maison hantée.', lang: 'fr' },
+   *     { value: 'The Simpsons go to a haunted house.', lang: 'en' },
+   *     { value: 'Los Simpson van a una casa embrujada.', lang: 'es' },
+   *     { value: 'Les Simpson vont dans une maison hantée.', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -643,12 +691,12 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   credits: {
-   *     directors: [{ _value: 'David Silverman' }],
-   *     actors: [
-   *       { _value: 'Dan Castellaneta', role: 'Homer Simpson' },
-   *       { _value: 'Julie Kavner', role: 'Marge Simpson' },
-   *       { _value: 'Nancy Cartwright', role: 'Bart Simpson' },
-   *       { _value: 'Yeardley Smith', role: 'Lisa Simpson' },
+   *     director: [{ value: 'David Silverman' }],
+   *     actor: [
+   *       { value: 'Dan Castellaneta', role: 'Homer Simpson' },
+   *       { value: 'Julie Kavner', role: 'Marge Simpson' },
+   *       { value: 'Nancy Cartwright', role: 'Bart Simpson' },
+   *       { value: 'Yeardley Smith', role: 'Lisa Simpson' },
    *     ],
    *   }
    * }
@@ -675,7 +723,7 @@ export type XmltvProgramme = {
    * @example
    * ```typescript
    * {
-   *   categories: [
+   *   category: [
    *     { : 'Comedy', lang: 'en' },
    *     { : 'Comedia', lang: 'es' },
    *     { : 'Comédie', lang: 'fr' },
@@ -691,10 +739,10 @@ export type XmltvProgramme = {
    * @example
    * ```typescript
    * {
-   *   keywords: [
-   *     { _value: 'Halloween', lang: 'en' },
-   *     { _value: 'Halloween', lang: 'es' },
-   *     { _value: 'Halloween', lang: 'fr' },
+   *   keyword: [
+   *     { value: 'Halloween', lang: 'en' },
+   *     { value: 'Halloween', lang: 'es' },
+   *     { value: 'Halloween', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -733,7 +781,7 @@ export type XmltvProgramme = {
    * {
    *   length: {
    *     units: 'minutes',
-   *     _value: 30
+   *     value: 30
    *   }
    * }
    * ```
@@ -763,7 +811,7 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   url: {
-   *    _value: 'https://example.com/program',
+   *    value: 'https://example.com/program',
    *    system: 'imdb'
    *   }
    * }
@@ -772,16 +820,16 @@ export type XmltvProgramme = {
   url?: XmltvUrl[];
 
   /**
-   * Country of the program
+   * Countries where the program was made or one of the countries in a joint production
    *
    * @example
    * ```typescript
    * {
-   *   country: 'US'
+   *   country: [{ value: 'US' }, { value: 'GB' }]
    * }
    * ```
    */
-  country?: XmltvCountry;
+  country?: XmltvCountry[];
 
   /**
    * Episode number for the program in either "onscreen" or "xmltv_ns" format
@@ -790,7 +838,7 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   episodeNum: [{
-   *     _value: 'S27E07',
+   *     value: 'S27E07',
    *     type: '27.7'
    *   }]
    * }
@@ -931,8 +979,8 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   subtitles: [
-   *     { type: 'teletext', language: {_value: 'English'} },
-   *     { type: 'onscreen', language: {_value: 'French', lang: 'fr'} }
+   *     { type: 'teletext', language: {value: 'English'} },
+   *     { type: 'onscreen', language: {value: 'French', lang: 'fr'} }
    *   ]
    * }
    * ```
@@ -948,7 +996,7 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   system: 'MPAA',
-   *   _value: 'PG',
+   *   value: 'PG',
    *   icon: [{
    *     src: 'https://www.themoviedb.org/assets/1/v4/logos/32x32-blue-1f8b5c2fda197d0ee7d4f5b9fdca72a67ac3c9f7f8f8f8f8f8f8f8f8f8f8f8f8f.png',
    *     width: 32,
@@ -1006,7 +1054,7 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *  review: {
-   *   _value: 'https://www.imdb.com/title/tt0111161/reviews',
+   *   value: 'https://www.imdb.com/title/tt0111161/reviews',
    *  type: 'url',
    * source: 'IMDB',
    * reviewer: 'John Doe',
@@ -1018,7 +1066,7 @@ export type XmltvProgramme = {
    * ```typescript
    * {
    *   review: [{
-   *     _value: 'A great movie',
+   *     value: 'A great movie',
    *     type: 'text',
    *     source: 'IMDB',
    *     reviewer: 'John Doe',
@@ -1035,7 +1083,7 @@ export type XmltvProgramme = {
    * @example
    * ```typescript
    * {
-   *   images: [{
+   *   image: [{
    *     src: 'https://www.themoviedb.org/assets/1/v4/logos/32x32-blue-1f8b5c2fda197d0ee7d4f5b9fdca72a67ac3c9f7f8f8f8f8f8f8f8f8f8f8f8f8f.png',
    *     type: 'poster
    *     orient: 'L',
@@ -1050,7 +1098,7 @@ export type XmltvProgramme = {
 /**
  * The channel details
  */
-export type XmltvChannel = {
+export type XmltvChannel = XmltvExtras & {
   /**
    * The channel id
    *
@@ -1070,10 +1118,10 @@ export type XmltvChannel = {
    * ```typescript
    * {
    *   displayName: [{
-   *     _value: 'Channel 1',
+   *     value: 'Channel 1',
    *     lang: 'en'
    *   },{
-   *     _value: 'Kanal 1',
+   *     value: 'Kanal 1',
    *     lang: 'de'
    *   }]
    * }
@@ -1103,14 +1151,14 @@ export type XmltvChannel = {
    * @example
    * ```typescript
    * {
-   *   url: [{_value: 'https://www.channel1.com'}]
+   *   url: [{value: 'https://www.channel1.com'}]
    * ]
    * ```
    */
   url?: XmltvUrl[];
 };
 
-export type Xmltv = {
+export type Xmltv = XmltvExtras & {
   channels?: XmltvChannel[];
   programmes?: XmltvProgramme[];
   date?: Date;
@@ -1120,39 +1168,3 @@ export type Xmltv = {
   sourceDataUrl?: string;
   generatorInfoUrl?: string;
 };
-
-/**
- * A single XMLTV DOM node
- *
- * @example
- * ```typescript
- * {
- *   tagName: 'programme',
- *   attributes: {
- *     start: '20210101000000 +0100',
- *     stop: '20210101010000 +0100',
- *     channel: 'channel-1'
- *   },
- *   children: [{
- *     tagName: 'title',
- *     attributes: {
- *       lang: 'en'
- *     },
- *     children: ['Programme title']
- *   }]
- * }
- * ```
- */
-export type XmltvDomNode =
-  | {
-      tagName: string;
-      attributes: Record<string, any>;
-      children: Array<XmltvDomNode | string>;
-    }
-  | string;
-
-/**
- * A collection of XMLTV DOM nodes to form a valid XMLTV document
- *
- */
-export type XmltvDom = XmltvDomNode[];
