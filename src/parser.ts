@@ -155,14 +155,23 @@ function warnAboutContentAfterTv(): void {
       return;
     }
 
+    // A comment or processing instruction is only skipped when it is closed
+    let end = -1;
+    let terminator = '';
     if (input.startsWith('<!--', position)) {
-      position = findIndexAfter('-->', position + 4);
+      terminator = '-->';
+      end = input.indexOf(terminator, position + 4);
     } else if (input.startsWith('<?', position)) {
-      position = findIndexAfter('?>', position + 2);
-    } else {
+      terminator = '?>';
+      end = input.indexOf(terminator, position + 2);
+    }
+
+    if (end === -1) {
       console.warn(`parseXmltv ignored the content after </tv> at ${describePosition(position)}`);
       return;
     }
+
+    position = end + terminator.length;
   }
 }
 

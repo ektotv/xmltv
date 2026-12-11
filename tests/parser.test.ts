@@ -56,9 +56,13 @@ describe('Reading XML', () => {
     try {
       expect(parseXmltv('<tv source-info-name="x"></tv>\n<foo></bar>')).toEqual({ sourceInfoName: 'x' });
       expect(parseXmltv('<tv/><tv source-info-name="second"/>')).toEqual({});
+      expect(parseXmltv('<tv/>\n<!-- unfinished')).toEqual({});
+      expect(parseXmltv('<tv/><!-- a --><?pi unfinished')).toEqual({});
       expect(warn.mock.calls).toEqual([
         ['parseXmltv ignored the content after </tv> at line 2, column 1'],
         ['parseXmltv ignored the content after </tv> at line 1, column 6'],
+        ['parseXmltv ignored the content after </tv> at line 2, column 1'],
+        ['parseXmltv ignored the content after </tv> at line 1, column 16'],
       ]);
     } finally {
       warn.mockRestore();
