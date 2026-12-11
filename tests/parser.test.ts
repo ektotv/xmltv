@@ -193,6 +193,9 @@ describe('Malformed XML', () => {
     ['<tv><channel id="1"><lcn>5<', 'Unexpected end of input (expected </lcn>)'],
     ['<tv><channel id="1"><displ', 'Unexpected end of input (expected </channel>)'],
     ['<', 'Unexpected end of input'],
+    ['<tv/', 'Unexpected end of input (expected </tv>)'],
+    ['<tv source-info-name="x" /', 'Unexpected end of input (expected </tv>)'],
+    ['<tv><channel id="1"><lcn/', 'Unexpected end of input (expected </lcn>)'],
   ])('throws when the input ends inside an element: %s', (xml, message) => {
     expect(() => parseXmltv(xml)).toThrowError(message);
   });

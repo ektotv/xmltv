@@ -107,6 +107,21 @@ function fail(message: string, index: number): never {
   throw new Error(`${message} at ${describePosition(index)}`);
 }
 
+// Moves the position past the `>` after the `/` of a self-closing tag of `name`. Throws
+// when the input ends first, because the element is then not closed.
+function skipSelfClosingEnd(name: string): void {
+  if (codes[position + 1] === GREATER_THAN) {
+    position += 2;
+    return;
+  }
+
+  const end = input.indexOf('>', position);
+  if (end === -1) {
+    fail(`Unexpected end of input (expected </${name}>)`, inputLength);
+  }
+  position = end + 1;
+}
+
 // Throws when the input ends inside the open tag of a child of `openElement`, naming the
 // element that is still open
 function failAtEndOfInput(openElement: string): void {
@@ -611,7 +626,7 @@ function parseExtra(name: string): XmltvExtraElement {
     }
 
     if (code === SLASH) {
-      position = findIndexAfter('>', position);
+      skipSelfClosingEnd(name);
       return extra;
     }
 
@@ -745,7 +760,7 @@ function readAttributes(rule: TagRule, out: ParsedObject | null): ParsedObject |
     }
 
     if (code === SLASH) {
-      position = codes[position + 1] === GREATER_THAN ? position + 2 : findIndexAfter('>', position);
+      skipSelfClosingEnd(rule.name);
       selfClosed = true;
       return out;
     }
