@@ -599,7 +599,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   showView: '123456'
+   *   showview: '123456'
    * }
    * ```
    */
@@ -617,7 +617,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   videoPlus: 'V123456'
+   *   videoplus: 'V123456'
    * }
    * ```
    */
@@ -682,8 +682,8 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   credits: {
-   *     directors: [{ value: 'David Silverman' }],
-   *     actors: [
+   *     director: [{ value: 'David Silverman' }],
+   *     actor: [
    *       { value: 'Dan Castellaneta', role: 'Homer Simpson' },
    *       { value: 'Julie Kavner', role: 'Marge Simpson' },
    *       { value: 'Nancy Cartwright', role: 'Bart Simpson' },
@@ -714,7 +714,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   categories: [
+   *   category: [
    *     { : 'Comedy', lang: 'en' },
    *     { : 'Comedia', lang: 'es' },
    *     { : 'Comédie', lang: 'fr' },
@@ -730,7 +730,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   keywords: [
+   *   keyword: [
    *     { value: 'Halloween', lang: 'en' },
    *     { value: 'Halloween', lang: 'es' },
    *     { value: 'Halloween', lang: 'fr' },
@@ -1074,7 +1074,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   images: [{
+   *   image: [{
    *     src: 'https://www.themoviedb.org/assets/1/v4/logos/32x32-blue-1f8b5c2fda197d0ee7d4f5b9fdca72a67ac3c9f7f8f8f8f8f8f8f8f8f8f8f8f8f.png',
    *     type: 'poster
    *     orient: 'L',
