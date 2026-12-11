@@ -1778,8 +1778,14 @@ function readChannelId(channel: unknown): string | undefined {
   return typeof id === 'string' || typeof id === 'number' ? String(id) : undefined;
 }
 
-function readProgrammeChannel(programme: unknown): unknown {
-  return typeof programme === 'object' && programme !== null && 'channel' in programme ? programme.channel : undefined;
+// The channel a programme refers to, when it is a string or a number. Any other value is
+// left to the checks in writeProgramme, which report it.
+function readProgrammeChannel(programme: unknown): string | undefined {
+  if (typeof programme !== 'object' || programme === null || !('channel' in programme)) {
+    return undefined;
+  }
+  const channel = programme.channel;
+  return typeof channel === 'string' ? channel : typeof channel === 'number' ? String(channel) : undefined;
 }
 
 function writeItems<T>(
@@ -1796,9 +1802,6 @@ function writeItems<T>(
   let isLargeGuide = false;
 
   for (let index = 0; index < list.length; index++) {
-    if (isLeftOut !== undefined && isLeftOut(list[index])) {
-      continue;
-    }
     // Strings cannot change, so keeping the old ones is enough to undo a partly written item
     const before = out;
     const pendingBefore = pending;
@@ -1807,6 +1810,11 @@ function writeItems<T>(
     insideItem = true;
 
     try {
+      // Inside the try, so that a getter that throws is reported for this item
+      if (isLeftOut !== undefined && isLeftOut(list[index])) {
+        insideItem = false;
+        continue;
+      }
       writeItem(list[index]);
       insideItem = false;
 
@@ -1909,9 +1917,10 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
       if (skippedChannelIds.size === 0) {
         writeItems('programmes', programmes, writeProgramme, problems.add);
       } else {
-        writeItems('programmes', programmes, writeProgramme, problems.add, (programme) =>
-          skippedChannelIds.has(String(readProgrammeChannel(programme))),
-        );
+        writeItems('programmes', programmes, writeProgramme, problems.add, (programme) => {
+          const channel = readProgrammeChannel(programme);
+          return channel !== undefined && skippedChannelIds.has(channel);
+        });
       }
     }
 

@@ -769,6 +769,39 @@ describe('Skipping channels and programmes that cannot be written', () => {
     ]);
   });
 
+  test('a programme whose channel is not a string or a number is checked as usual when a channel is skipped', () => {
+    const throwingChannel = {
+      start,
+      title: [{ value: 'T' }],
+      get channel(): string {
+        throw new Error('no channel');
+      },
+    };
+    const { xml, calls } = collect({
+      channels: [
+        { id: 'undefined', displayName: [] },
+        { id: 'null', displayName: [] },
+      ],
+      programmes: [
+        { start, title: [{ value: 'T' }] } as never,
+        { ...good('x'), channel: null as never },
+        { ...good('x'), channel: { toString: 0 } as never },
+        throwingChannel as never,
+        good('ok'),
+      ],
+    });
+
+    expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['ok']);
+    expect(calls.flat().map((problem) => problem.message)).toEqual([
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array (programmes for channel "undefined" are left out too)',
+      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array (programmes for channel "null" are left out too)',
+      'Skipped programmes[0]: channel must be a string or a number, got undefined',
+      'Skipped programmes[1]: channel must be a string or a number, got null',
+      'Skipped programmes[2]: channel must be a string or a number, got object',
+      'Skipped programmes[3]: no channel',
+    ]);
+  });
+
   test('a programme for a channel the guide does not have is still written', () => {
     const { xml } = collect({ channels: [], programmes: [good('elsewhere')] });
 
