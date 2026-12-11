@@ -68,7 +68,17 @@ export type WriteXmltvOptions = {
 
 type WithLang = XmltvPremiere;
 
-const replacements: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+// A tab or line break in an attribute, and a carriage return anywhere, is written as a
+// character reference, because an XML reader would turn it into a space or a line feed
+const replacements: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\t': '&#9;',
+  '\n': '&#10;',
+  '\r': '&#13;',
+};
 
 function createReplacer(special: RegExp) {
   return (text: string): string => {
@@ -90,10 +100,10 @@ function createReplacer(special: RegExp) {
   };
 }
 
-const replaceInText = /* @__PURE__ */ createReplacer(/[&<>]/g);
-const replaceInAttribute = /* @__PURE__ */ createReplacer(/[&<>"]/g);
-const TEXT_SPECIAL = /[&<>]/;
-const ATTRIBUTE_SPECIAL = /[&<>"]/;
+const replaceInText = /* @__PURE__ */ createReplacer(/[&<>\r]/g);
+const replaceInAttribute = /* @__PURE__ */ createReplacer(/[&<>"\t\n\r]/g);
+const TEXT_SPECIAL = /[&<>\r]/;
+const ATTRIBUTE_SPECIAL = /[&<>"\t\n\r]/;
 
 // Most strings have nothing to escape, and a test with a regular expression that keeps
 // no position is the fastest way to find that out

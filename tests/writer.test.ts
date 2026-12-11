@@ -419,6 +419,31 @@ describe('Extensions that would make the XML invalid', () => {
   });
 });
 
+describe('Characters that an XML reader would change', () => {
+  const channel = (id: string, name: string) => ({ id, displayName: [{ value: name }] });
+
+  test('a tab, line feed or carriage return in an attribute is written as a character reference', () => {
+    const xml = writeXmltv({ channels: [channel('a\tb\nc\rd', 'A')] });
+
+    expect(xml).toContain('<channel id="a&#9;b&#10;c&#13;d">');
+    expect(parseXmltv(xml).channels?.[0].id).toBe('a\tb\nc\rd');
+  });
+
+  test('a carriage return in text is written as a character reference, and tabs and line feeds as they are', () => {
+    const xml = writeXmltv({ channels: [channel('a', 'one\ttwo\nthree\r\nfour')] });
+
+    expect(xml).toContain('<display-name>one\ttwo\nthree&#13;\nfour</display-name>');
+    expect(parseXmltv(xml).channels?.[0].displayName).toEqual([{ value: 'one\ttwo\nthree\r\nfour' }]);
+  });
+
+  test('a value with a line break is written the same each time it repeats', () => {
+    const programme = { start, channel: 'a', title: [{ value: 'T', lang: 'e\nn' }] };
+    const xml = writeXmltv({ programmes: [programme, programme] });
+
+    expect(xml.split('<title lang="e&#10;n">').length - 1).toBe(2);
+  });
+});
+
 describe('Image orientation', () => {
   test.each([
     ['p', 'P'],
