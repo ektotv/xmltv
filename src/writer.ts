@@ -806,6 +806,11 @@ function writeTimestamp(name: string, prefix: Markup, value: Date, quoted: boole
     // An invalid Date has a time of NaN, which is not equal to itself
     invalid(name, 'a valid Date', value);
   } else {
+    // A timestamp has four digits for the year, so another year cannot be read back
+    const year = value.getUTCFullYear();
+    if (year < 0 || year > 9999) {
+      failWrite(`${name} must be a Date in the years 0 to 9999, got the year ${year}`);
+    }
     addMarkup(prefix);
     out = out + pending + dateToXmltvUtcTimestamp(value) + (quoted ? '"' : '');
     pending = '';

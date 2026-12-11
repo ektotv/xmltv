@@ -829,9 +829,6 @@ describe('Timestamps', () => {
     ['0042-02-03T04:05:06.000Z', '00420203040506 +0000'],
     ['0000-01-01T00:00:00.000Z', '00000101000000 +0000'],
     ['9999-12-31T23:59:59.999Z', '99991231235959 +0000'],
-    ['+010000-01-01T00:00:00.000Z', '100000101000000 +0000'],
-    ['+275760-09-13T00:00:00.000Z', '2757600913000000 +0000'],
-    ['-000001-01-01T00:00:00.000Z', '-10101000000 +0000'],
   ])('%s is written as %s in an attribute and in <date>', (iso, timestamp) => {
     const date = new Date(iso);
     const xml = writeXmltv({
@@ -845,6 +842,30 @@ describe('Timestamps', () => {
       `${header}<tv date="${timestamp}"><programme start="${timestamp}" stop="${timestamp}" channel="a">` +
         `<title>T</title><date>${timestamp}</date><previously-shown start="${timestamp}"/></programme></tv>`,
     );
+  });
+
+  test.each([
+    ['+010000-01-01T00:00:00.000Z', 10000],
+    ['+275760-09-13T00:00:00.000Z', 275760],
+    ['-000001-01-01T00:00:00.000Z', -1],
+  ])('%s is reported, because its year cannot be written in four digits', (iso, year) => {
+    const messages: string[] = [];
+    const date = new Date(iso);
+    writeXmltv(
+      {
+        programmes: [
+          { start: date, channel: 'a', title: [{ value: 'T' }] },
+          { start, channel: 'a', title: [{ value: 'T' }], stop: date },
+        ],
+      },
+      { onInvalid: (problems) => messages.push(...problems.map((problem) => problem.message)) },
+    );
+
+    expect(messages).toEqual([
+      `Skipped programmes[0]: start must be a Date in the years 0 to 9999, got the year ${year}`,
+      `Skipped programmes[1]: stop must be a Date in the years 0 to 9999, got the year ${year}`,
+    ]);
+    expect(() => writeXmltv({ date })).toThrow(`Cannot write tv: date must be a Date in the years 0 to 9999`);
   });
 
   test.each([
