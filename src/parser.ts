@@ -8,6 +8,7 @@ import {
 } from './dtdValues.ts';
 import { decodeXmlEntities } from './entities.ts';
 import {
+  AMPERSAND,
   CLOSE_BRACKET,
   DIGIT_0,
   DOUBLE_QUOTE,
@@ -17,6 +18,7 @@ import {
   LESS_THAN,
   OPEN_BRACKET,
   QUESTION,
+  SEMICOLON,
   SINGLE_QUOTE,
   SLASH,
   SPACE,
@@ -200,6 +202,46 @@ function warnAboutContentAfterTv(): void {
 
     position = end + terminator.length;
   }
+}
+
+// Returns `text` without whitespace at either end. Whitespace is every character up to and
+// including the space, as everywhere in the parser, so a no-break space is kept.
+function trimWhitespace(text: string): string {
+  let start = 0;
+  let end = text.length;
+
+  while (start < end && text.charCodeAt(start) <= SPACE) {
+    start++;
+  }
+  while (end > start && text.charCodeAt(end - 1) <= SPACE) {
+    end--;
+  }
+
+  return start === 0 && end === text.length ? text : text.substring(start, end);
+}
+
+// Returns the input from start to end, which has no whitespace at either end, with its
+// entities decoded. An entity such as &#32; at either end becomes whitespace when it is
+// decoded, so that is removed. Returns undefined when nothing is left.
+function readTrimmedText(start: number, end: number): string | undefined {
+  if (start > nextAmpersand) {
+    const at = input.indexOf('&', start);
+    nextAmpersand = at === -1 ? inputLength : at;
+  }
+
+  if (nextAmpersand >= end) {
+    return input.substring(start, end);
+  }
+
+  const text = decodeXmlEntities(input.substring(start, end));
+
+  // Only an entity at either end can decode to whitespace there
+  if (codes[start] !== AMPERSAND && codes[end - 1] !== SEMICOLON) {
+    return text;
+  }
+
+  const trimmed = trimWhitespace(text);
+  return trimmed === '' ? undefined : trimmed;
 }
 
 // Returns the input from start to end with its entities decoded
@@ -720,7 +762,10 @@ function parseExtra(name: string): XmltvExtraElement {
 
       if (children === undefined) {
         if (text !== undefined) {
-          extra.value = text;
+          const value = trimWhitespace(text);
+          if (value !== '') {
+            extra.value = value;
+          }
         }
       } else {
         if (text !== undefined) {
@@ -972,6 +1017,13 @@ function parseContent(rule: TagRule, out: ParsedObject | null): unknown {
 
     position = tagStart + 1;
     out = readChildElement(rule, out);
+  }
+
+  if (text !== undefined) {
+    text = trimWhitespace(text);
+    if (text === '') {
+      text = undefined;
+    }
   }
 
   return finishElement(rule, out, text);
@@ -1338,7 +1390,7 @@ function readOnlyText(rule: TagRule): string | undefined | typeof NOT_ONLY_TEXT 
     end--;
   }
 
-  return end > start ? readDecodedText(start, end) : undefined;
+  return end > start ? readTrimmedText(start, end) : undefined;
 }
 
 // Reads the rest of an open tag after the attributes the usual reader knows. Returns

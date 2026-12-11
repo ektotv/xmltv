@@ -411,6 +411,10 @@ describe('Content that is not in the XMLTV DTD', () => {
       parseXmltv('<tv><channel id="1"><display-name>D</display-name><note>  x  </note></channel></tv>').channels?.[0]
         .extra,
     ).toEqual([{ name: 'note', value: 'x' }]);
+    expect(
+      parseXmltv('<tv><channel id="1"><display-name>D</display-name><note><![CDATA[ x ]]>&#32;</note></channel></tv>')
+        .channels?.[0].extra,
+    ).toEqual([{ name: 'note', value: 'x' }]);
   });
 
   test('skips comments and keeps CDATA text inside an unknown element', () => {
@@ -1038,7 +1042,11 @@ describe('The shape of the result', () => {
     expect(titles('  spaced  ')).toEqual([{ value: 'spaced' }]);
     expect(titles('a<!-- note -->b')).toEqual([{ value: 'ab' }]);
     expect(titles(' News <![CDATA[& Weather]]> Tonight ')).toEqual([{ value: 'News & Weather Tonight' }]);
-    expect(titles('<![CDATA[ padded ]]>')).toEqual([{ value: ' padded ' }]);
+    expect(titles('<![CDATA[ padded ]]>')).toEqual([{ value: 'padded' }]);
+    expect(titles('&#32;encoded&#9;')).toEqual([{ value: 'encoded' }]);
+    expect(titles('&#32;<!-- c -->a&#160;')).toEqual([{ value: 'a\u00a0' }]);
+    expect(titles('&#32;')).toBeUndefined();
+    expect(titles('<![CDATA[ ]]>')).toBeUndefined();
     expect(titles('<![CDATA[]]>')).toBeUndefined();
     expect(titles('a<![CDATA[]]>b')).toEqual([{ value: 'ab' }]);
     expect(titles(' <!-- a --> a &amp; <?pi?> b <!-- b --> ')).toEqual([{ value: 'a &  b' }]);

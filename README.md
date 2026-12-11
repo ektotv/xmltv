@@ -566,12 +566,13 @@ parseXmltv('<tv><channel></tv>');
 // Error: Unexpected close tag </tv> (expected </channel>) at line 1, column 18
 ```
 
-`parseXmltv` does not throw for a value it cannot read. It leaves the value out, so that every object it returns can be written:
+`parseXmltv` does not throw for a value it cannot read. It leaves the value out or changes it, so that every object it returns can be written and reads back the same:
 
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
 - A channel with no display name, or a programme with no title, is left out, because the DTD requires at least one.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
 - An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.
+- Whitespace at the start and end of text is removed, including whitespace inside a CDATA section or written as a character reference such as `&#32;`.
 - Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
 
 Parsing stops at `</tv>`. Anything after it other than whitespace, comments and processing instructions is ignored, and `parseXmltv` prints a warning with `console.warn` that gives its line and column.

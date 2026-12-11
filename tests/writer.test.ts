@@ -451,6 +451,16 @@ describe('Characters that an XML reader would change', () => {
     expect(parseXmltv(xml).channels?.[0].displayName).toEqual([{ value: 'one\ttwo\nthree\r\nfour' }]);
   });
 
+  test('text read with whitespace at its ends in CDATA or entities reads back the same after writing', () => {
+    const parsed = parseXmltv(
+      `<tv><programme start="20220331180000 +0000" channel="a"><title><![CDATA[ padded ]]></title>` +
+        `<desc>&#32;spaced&#9;</desc></programme></tv>`,
+    );
+
+    expect(parsed.programmes?.[0].title).toEqual([{ value: 'padded' }]);
+    expect(parseXmltv(writeXmltv(parsed))).toEqual(parsed);
+  });
+
   test('a value with a line break is written the same each time it repeats', () => {
     const programme = { start, channel: 'a', title: [{ value: 'T', lang: 'e\nn' }] };
     const xml = writeXmltv({ programmes: [programme, programme] });
