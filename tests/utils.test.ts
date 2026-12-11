@@ -96,10 +96,27 @@ describe('xmltvTimestampToUtcDate', () => {
     ['19900715123045 UTC', '1990-07-15T12:30:45Z'],
     ['19900715123045 GMT', '1990-07-15T12:30:45Z'],
     ['19900715123045Z', '1990-07-15T12:30:45Z'],
-    ['19900715123045 BST', '1990-07-15T12:30:45Z'],
-    ['1990 EST', '1990-01-01T00:00:00Z'],
-  ])('reads the timezone name in %s as UTC', (timestamp, expected) => {
+    ['200007281733 BST', '2000-07-28T16:33:00Z'],
+    ['19900715123045 bst', '1990-07-15T11:30:45Z'],
+    ['1990 EST', '1990-01-01T05:00:00Z'],
+    ['19900715123045 PDT', '1990-07-15T19:30:45Z'],
+    ['19900715123045 CEST', '1990-07-15T10:30:45Z'],
+    ['19900715123045 ACST', '1990-07-15T03:00:45Z'],
+    ['19900715123045 NST', '1990-07-15T16:00:45Z'],
+  ])('reads the timezone name in %s as its offset', (timestamp, expected) => {
     expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test.each([
+    ['19900715123045 CST', '1990-07-15T12:30:45Z'],
+    ['19900715123045 IST', '1990-07-15T12:30:45Z'],
+    ['19900715123045 XYZ', '1990-07-15T12:30:45Z'],
+  ])('reads the ambiguous or unknown timezone name in %s as UTC', (timestamp, expected) => {
+    expect(xmltvTimestampToUtcDate(timestamp)).toEqual(new Date(expected));
+  });
+
+  test('reads the T of an ISO date as a separator and not as a timezone', () => {
+    expect(xmltvTimestampToUtcDate('1990-07-15T12:30:45')).toEqual(new Date('1990-07-15T12:30:45Z'));
   });
 
   test.each([

@@ -78,6 +78,52 @@ const DIGIT_0 = 48;
 const DIGIT_9 = 57;
 
 const isDigit = (code: number) => code >= DIGIT_0 && code <= DIGIT_9;
+const isLetter = (code: number) => (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+
+/**
+ * The offsets in minutes of common timezone names. Names that mean more than one zone,
+ * such as CST and IST, are left out, so they are read as UTC like any unknown name.
+ */
+const TIMEZONE_OFFSETS = /* @__PURE__ */ new Map([
+  ['UTC', 0],
+  ['UT', 0],
+  ['GMT', 0],
+  ['Z', 0],
+  ['WET', 0],
+  ['WEST', 60],
+  ['BST', 60],
+  ['CET', 60],
+  ['CEST', 120],
+  ['MET', 60],
+  ['MEST', 120],
+  ['EET', 120],
+  ['EEST', 180],
+  ['MSK', 180],
+  ['SAST', 120],
+  ['NST', -210],
+  ['NDT', -150],
+  ['EST', -300],
+  ['EDT', -240],
+  ['CDT', -300],
+  ['MST', -420],
+  ['MDT', -360],
+  ['PST', -480],
+  ['PDT', -420],
+  ['AKST', -540],
+  ['AKDT', -480],
+  ['HST', -600],
+  ['HKT', 480],
+  ['SGT', 480],
+  ['AWST', 480],
+  ['JST', 540],
+  ['KST', 540],
+  ['ACST', 570],
+  ['ACDT', 630],
+  ['AEST', 600],
+  ['AEDT', 660],
+  ['NZST', 720],
+  ['NZDT', 780],
+]);
 
 /**
  * Reads the minutes of a timezone written as `hhmm`, `hh:mm` or `hh`, which must run to
@@ -109,7 +155,8 @@ function readOffsetMinutes(timestamp: string, start: number, allowHoursOnly: boo
  * after the year, month, day, hour or minute, with or without a timezone, and real files
  * also have ISO dates and stray spaces. The digits are read in order as year, month, day,
  * hour, minute and second, and other characters between them are skipped. A missing
- * timezone means UTC. So does a timezone name such as "BST", since names are ambiguous.
+ * timezone means UTC. A common timezone name such as "BST" is read as its offset, and
+ * any other name as UTC.
  */
 function readLooseTimestamp(timestamp: string): Date {
   // year, month, day, hour, minute, second
@@ -148,6 +195,19 @@ function readLooseTimestamp(timestamp: string): Date {
         offsetMinutes = code === PLUS ? minutes : -minutes;
         break;
       }
+    } else if (isLetter(code)) {
+      let end = i + 1;
+      while (isLetter(timestamp.charCodeAt(end))) {
+        end++;
+      }
+
+      // The T of an ISO date is not a timezone, and the digits after it are read on
+      const minutes = TIMEZONE_OFFSETS.get(timestamp.slice(i, end).toUpperCase());
+      if (minutes !== undefined) {
+        offsetMinutes = minutes;
+        break;
+      }
+      i = end - 1;
     }
   }
 
