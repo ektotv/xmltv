@@ -382,6 +382,15 @@ describe('Extensions that would make the XML invalid', () => {
     ]);
   });
 
+  test('skips extra that is not an array, and ignores it when extensions is false', () => {
+    expect(channel({ extra: {} }).messages).toEqual(['Skipped channels[0]: extra must be an array, got object']);
+    expect(() => writeXmltv({ extra: {} } as unknown as Xmltv)).toThrow(
+      'Cannot write tv: extra must be an array, got object',
+    );
+    expect(writeXmltv({ extra: {} } as unknown as Xmltv, { extensions: false })).toContain('<tv></tv>');
+    expect(channel({ extra: [] }).messages).toEqual([]);
+  });
+
   test('skips extraAttributes that is not an object', () => {
     expect(channel({ extraAttributes: 'x' }).messages).toEqual([
       'Skipped channels[0]: extraAttributes must be an object, got string',

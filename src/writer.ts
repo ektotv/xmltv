@@ -993,6 +993,7 @@ function writeExtraElements(list: XmltvExtraElement[] | undefined): void {
   if (list === undefined || !writeExtensions) {
     return;
   }
+  isList('extra', list);
 
   for (let i = 0; i < list.length; i++) {
     writeExtraElement(list[i]);
