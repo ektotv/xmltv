@@ -44,8 +44,13 @@ const programmeFactory = (count: number) => {
     const end = new Date(currentStartTime.getTime() + duration * 60 * 1000);
 
     programmes.push({
-      title: `Programme ${i + 1}`,
-      desc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, nisl nec ultricies lacinia, nisl nisl aliquam nisl',
+      title: [{ value: `Programme ${i + 1}` }],
+      desc: [
+        {
+          value:
+            'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, nisl nec ultricies lacinia, nisl nisl aliquam nisl',
+        },
+      ],
       start: currentStartTime,
       stop: end,
       channel: `${Math.floor(Math.random() * numberOfChannels) + 1}`,
