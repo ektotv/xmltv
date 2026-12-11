@@ -374,6 +374,8 @@ describe('Content that is not in the XMLTV DTD', () => {
       name: 'note',
       children: ['a & <b> ', { name: 'i' }, ' c'],
     });
+    expect(extra(' <![CDATA[a]]><b/>')).toEqual({ name: 'note', children: [' a', { name: 'b' }] });
+    expect(extra('\n  <![CDATA[]]>\n  <b/>')).toEqual({ name: 'note', children: [{ name: 'b' }] });
   });
 
   test('leaves out the whitespace between the child elements of an unknown element', () => {
@@ -969,6 +971,8 @@ describe('The shape of the result', () => {
     expect(titles('a<!-- note -->b')).toEqual([{ value: 'ab' }]);
     expect(titles(' News <![CDATA[& Weather]]> Tonight ')).toEqual([{ value: 'News & Weather Tonight' }]);
     expect(titles('<![CDATA[ padded ]]>')).toEqual([{ value: ' padded ' }]);
+    expect(titles('<![CDATA[]]>')).toBeUndefined();
+    expect(titles('a<![CDATA[]]>b')).toEqual([{ value: 'ab' }]);
     expect(titles(' <!-- a --> a &amp; <?pi?> b <!-- b --> ')).toEqual([{ value: 'a &  b' }]);
     expect(titles('<![CDATA[<raw>]]>')).toEqual([{ value: '<raw>' }]);
     expect(titles('a<b>c</b>')).toEqual([{ value: 'a' }]);

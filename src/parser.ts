@@ -650,7 +650,8 @@ function parseExtra(name: string): XmltvExtraElement {
         while (start < end && codes[start] <= SPACE) {
           start++;
         }
-        spaceBeforeText += input.substring(position, start);
+        // All of a run that is only whitespace comes before any text that follows it
+        spaceBeforeText += input.substring(position, start < end ? start : tagStart);
       }
 
       if (start < end) {
@@ -683,7 +684,8 @@ function parseExtra(name: string): XmltvExtraElement {
     if (code === EXCLAMATION || code === QUESTION) {
       const cdata = skipSpecial(tagStart, code);
 
-      if (cdata !== undefined) {
+      // An empty CDATA section holds no text
+      if (cdata !== undefined && cdata !== '') {
         text = (text === undefined ? '' : text + spaceAfterText) + cdata;
         spaceAfterText = '';
       }
@@ -907,7 +909,8 @@ function parseContent(rule: TagRule, out: ParsedObject | null): unknown {
     if (code === EXCLAMATION || code === QUESTION) {
       const cdata = skipSpecial(tagStart, code);
 
-      if (cdata !== undefined && rule.holdsText) {
+      // An empty CDATA section holds no text
+      if (cdata !== undefined && cdata !== '' && rule.holdsText) {
         text = (text === undefined ? '' : text + spaceAfterText) + cdata;
         spaceAfterText = '';
       }
