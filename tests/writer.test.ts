@@ -255,7 +255,7 @@ describe('Content that is not in the XMLTV DTD', () => {
     const messages = (extra: unknown) => {
       const found: string[] = [];
       writeXmltv({ channels: [{ id: 'a', displayName: [{ value: 'A' }], extra }] } as Xmltv, {
-        onInvalid: (problems) => found.push(...problems.map((problem) => withoutProgrammesNote(problem.message))),
+        onInvalid: (problems) => found.push(...problems.map((problem) => problem.message)),
       });
       return found;
     };
@@ -322,15 +322,11 @@ describe('Content that is not in the XMLTV DTD', () => {
   });
 });
 
-// The reason a channel is skipped, without the note that its programmes are left out too
-const withoutProgrammesNote = (message: string) =>
-  message.replace(/ \(programmes for channel .* are left out too\)$/, '');
-
 describe('Extensions that would make the XML invalid', () => {
   const problems = (xmltv: unknown) => {
     const messages: string[] = [];
     const xml = writeXmltv(xmltv as Xmltv, {
-      onInvalid: (batch) => messages.push(...batch.map((p) => withoutProgrammesNote(p.message))),
+      onInvalid: (batch) => messages.push(...batch.map((p) => p.message)),
     });
     return { xml, messages };
   };
@@ -747,12 +743,11 @@ describe('Skipping channels and programmes that cannot be written', () => {
     expect(calls[0][0]).toEqual({
       section: 'channels',
       index: 1,
-      message:
-        'Skipped channels[1]: displayName must be an array, got string (programmes for channel "b" are left out too)',
+      message: 'Skipped channels[1]: displayName must be an array, got string',
     });
   });
 
-  test('the programmes of a skipped channel are left out without a report of their own', () => {
+  test('the programmes of a skipped channel are left out, and each is reported', () => {
     const { xml, calls } = collect({
       channels: [
         { id: 'a', displayName: [{ value: 'A' }] },
@@ -764,8 +759,34 @@ describe('Skipping channels and programmes that cannot be written', () => {
 
     expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['a', 'a']);
     expect(calls.flat().map((problem) => problem.message)).toEqual([
-      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array (programmes for channel "b" are left out too)',
-      'Skipped channels[2]: id must be a string, got number (programmes for channel "7" are left out too)',
+      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array',
+      'Skipped channels[2]: id must be a string, got number',
+      'Skipped programmes[1]: its channel "b" was left out',
+      'Skipped programmes[2]: its channel "7" was left out',
+      'Skipped programmes[3]: its channel "b" was left out',
+    ]);
+  });
+
+  test('throwing from onInvalid for a programme left out for its channel stops the write', () => {
+    const messages: string[] = [];
+    const stop = () =>
+      writeXmltv(
+        { channels: [{ id: 'b', displayName: [] }], programmes: [good('a'), good('b'), good('a')] },
+        {
+          invalidBatch: 1,
+          onInvalid: (problems) => {
+            messages.push(problems[0].message);
+            if (problems[0].section === 'programmes') {
+              throw new Error('stop');
+            }
+          },
+        },
+      );
+
+    expect(stop).toThrow('stop');
+    expect(messages).toEqual([
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array',
+      'Skipped programmes[1]: its channel "b" was left out',
     ]);
   });
 
@@ -793,8 +814,8 @@ describe('Skipping channels and programmes that cannot be written', () => {
 
     expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['ok']);
     expect(calls.flat().map((problem) => problem.message)).toEqual([
-      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array (programmes for channel "undefined" are left out too)',
-      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array (programmes for channel "null" are left out too)',
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array',
+      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array',
       'Skipped programmes[0]: channel must be a string or a number, got undefined',
       'Skipped programmes[1]: channel must be a string or a number, got null',
       'Skipped programmes[2]: channel must be a string or a number, got object',
@@ -809,8 +830,7 @@ describe('Skipping channels and programmes that cannot be written', () => {
         { id: 'a', displayName: [] },
         { id: 'a', displayName: [{ value: 'A' }] },
       ],
-      // The writer cannot know yet that a later channel with the same id will be written
-      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array (programmes for channel "a" are left out too)',
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array',
     ],
     [
       'after',

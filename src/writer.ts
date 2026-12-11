@@ -1835,8 +1835,9 @@ function writeItems<T>(
   list: T[],
   writeItem: (item: T) => void,
   report: (problem: XmltvWriteProblem) => void,
-  // Returns true for an item that is left out without a report
-  isLeftOut?: (item: T) => boolean,
+  // Returns false to write the item, true to leave it out without a report, or the reason
+  // to report for leaving it out
+  checkLeftOut?: (item: T) => boolean | string,
 ): void {
   const lengthBefore = finished.length + out.length;
   const lineBefore = line;
@@ -1850,15 +1851,19 @@ function writeItems<T>(
     const pendingIdBefore = pendingId;
     const linesStartedBefore = linesStarted;
     insideItem = true;
+    let leftOut: boolean | string = false;
 
     try {
       // Inside the try, so that a getter that throws is reported for this item
-      if (isLeftOut !== undefined && isLeftOut(list[index])) {
-        insideItem = false;
-        continue;
+      if (checkLeftOut !== undefined) {
+        leftOut = checkLeftOut(list[index]);
       }
-      writeItem(list[index]);
-      insideItem = false;
+      if (leftOut !== false) {
+        insideItem = false;
+      } else {
+        writeItem(list[index]);
+        insideItem = false;
+      }
 
       if (out.length >= CHUNK_LENGTH) {
         if (!isLargeGuide) {
@@ -1880,6 +1885,12 @@ function writeItems<T>(
       linesStarted = linesStartedBefore;
       const reason = error instanceof Error ? error.message : String(error);
       report({ section, index, message: `Skipped ${section}[${index}]: ${reason}` });
+      continue;
+    }
+
+    // Outside the try, so that throwing from onInvalid stops the write
+    if (typeof leftOut === 'string') {
+      report({ section, index, message: `Skipped ${section}[${index}]: ${leftOut}` });
     }
   }
 }
@@ -1963,10 +1974,6 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
           const id = readChannelId(channels[problem.index]);
           if (id !== undefined) {
             skippedChannelIds.add(id);
-            // A channel with the same id that comes later can still be written
-            if (!writtenChannelIds.has(id)) {
-              problem.message += ` (programmes for channel ${JSON.stringify(id)} are left out too)`;
-            }
           }
           problems.add(problem);
         },
@@ -1983,10 +1990,12 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
         });
       } else if (skippedChannelIds.size !== 0) {
         // The programmes of a channel that was left out are left out too, so that no
-        // programme refers to a channel the guide had and lost
+        // programme refers to a channel the guide had and lost. Each one is reported.
         writeItems('programmes', programmes, writeProgramme, problems.add, (programme) => {
           const channel = readProgrammeChannel(programme);
-          return channel !== undefined && skippedChannelIds.has(channel) && !writtenChannelIds.has(channel);
+          return channel !== undefined && skippedChannelIds.has(channel) && !writtenChannelIds.has(channel)
+            ? `its channel ${JSON.stringify(channel)} was left out`
+            : false;
         });
       } else {
         writeItems('programmes', programmes, writeProgramme, problems.add);
