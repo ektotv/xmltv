@@ -1,3 +1,4 @@
+import { isRealTime } from '../utils.ts';
 import { DIGIT_0, MINUS, PLUS, SPACE } from './characters.ts';
 
 /**
@@ -38,13 +39,23 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
   const year = readTwoDigits(codes, start) * 100 + readTwoDigits(codes, start + 2);
   const month = readTwoDigits(codes, start + 4);
   const day = readTwoDigits(codes, start + 6);
-  const minutes = readTwoDigits(codes, start + 8) * 60 + readTwoDigits(codes, start + 10);
+  const hours = readTwoDigits(codes, start + 8);
+  const minutes = readTwoDigits(codes, start + 10);
   const seconds = readTwoDigits(codes, start + 12);
   const offset = readTwoDigits(codes, start + 16) * 60 + readTwoDigits(codes, start + 18);
 
-  // Date.UTC reads a year below 100 as 19xx and accepts months outside 1 to 12. Those
-  // are left to xmltvTimestampToUtcDate.
-  if (notDigits < 0 || year < 100 || month < 1 || month > 12) {
+  // A year below 100, and a field out of range, are left to xmltvTimestampToUtcDate. Every
+  // month has 28 days, so only a later day needs the length of its month.
+  if (
+    notDigits < 0 ||
+    year < 100 ||
+    month < 1 ||
+    month > 12 ||
+    hours > 23 ||
+    minutes > 59 ||
+    seconds > 59 ||
+    (day > 28 && !isRealTime(year, month, day, hours, minutes, seconds))
+  ) {
     return NaN;
   }
 
@@ -60,7 +71,6 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
       era * 146097 + yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear - 719469;
   }
 
-  // A day or time that is too large runs into the next month or day, as it does in Date.UTC
   const days = lastMonthDays + (day === 0 ? 1 : day);
-  return (days * 1440 + minutes + (sign === PLUS ? -offset : offset)) * 60000 + seconds * 1000;
+  return (days * 1440 + hours * 60 + minutes + (sign === PLUS ? -offset : offset)) * 60000 + seconds * 1000;
 }

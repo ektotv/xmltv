@@ -14,6 +14,28 @@ function digits(text: string, start: number, end: number) {
   return number;
 }
 
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * True when the fields name a time that exists. A day of 0 is read as the first, as
+ * the general approach reads it.
+ */
+export function isRealTime(
+  year: number,
+  month: number,
+  day: number,
+  hours: number,
+  minutes: number,
+  seconds: number,
+): boolean {
+  if (month < 1 || month > 12 || hours > 23 || minutes > 59 || seconds > 59) {
+    return false;
+  }
+
+  const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return day <= (month === 2 && isLeapYear ? 29 : DAYS_IN_MONTH[month - 1]);
+}
+
 /**
  * Converts an XMLTV timestamp string to a UTC Date object.
  * @param timestamp The XMLTV timestamp string to convert.
@@ -29,17 +51,14 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
     const month = digits(timestamp, 4, 6);
     const day = digits(timestamp, 6, 8);
 
+    const hours = digits(timestamp, 8, 10);
+    const minutes = digits(timestamp, 10, 12);
+    const seconds = digits(timestamp, 12, 14);
+
     // Date.UTC reads a year below 100 as 19xx and a month of 00 as December of the year
     // before, so those are left to the general approach
-    if (year >= 100 && month >= 1 && month <= 12) {
-      const time = Date.UTC(
-        year,
-        month - 1,
-        day === 0 ? 1 : day,
-        digits(timestamp, 8, 10),
-        digits(timestamp, 10, 12) - offsetMinutes,
-        digits(timestamp, 12, 14),
-      );
+    if (year >= 100 && month >= 1 && isRealTime(year, month, day, hours, minutes, seconds)) {
+      const time = Date.UTC(year, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds);
 
       // A character that is not a digit makes the time NaN, and the general approach takes over.
       if (time === time) {
@@ -137,11 +156,18 @@ function readLooseTimestamp(timestamp: string): Date {
     return new Date(NaN);
   }
 
-  const [year, month, day, hours, minutes, seconds] = fields;
+  const [year, givenMonth, day, hours, minutes, seconds] = fields;
+  const month = givenMonth === 0 ? 1 : givenMonth;
+
+  // A field that is out of range, such as month 13 or 30 February, gives an invalid Date
+  if (!isRealTime(year, month, day, hours, minutes, seconds)) {
+    return new Date(NaN);
+  }
+
   // Date.UTC reads a year below 100 as 19xx. A year 400 later has the same calendar.
   const shift = year < 100 ? 400 : 0;
   const date = new Date(
-    Date.UTC(year + shift, (month === 0 ? 1 : month) - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds),
+    Date.UTC(year + shift, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds),
   );
 
   if (shift !== 0) {

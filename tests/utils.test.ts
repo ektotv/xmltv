@@ -123,7 +123,27 @@ describe('xmltvTimestampToUtcDate', () => {
 
   test('reads a year below 100 as written', () => {
     expect(xmltvTimestampToUtcDate('0000').toISOString()).toBe('0000-01-01T00:00:00.000Z');
-    expect(xmltvTimestampToUtcDate('00990229').toISOString()).toBe('0099-03-01T00:00:00.000Z');
+    expect(xmltvTimestampToUtcDate('00960229').toISOString()).toBe('0096-02-29T00:00:00.000Z');
+  });
+
+  test.each([
+    ['20221301', 'month 13'],
+    ['20220230', '30 February'],
+    ['20230229', '29 February outside a leap year'],
+    ['19000229', '29 February in 1900'],
+    ['00990229', '29 February in year 99'],
+    ['2022010124', 'hour 24'],
+    ['202201010060', 'minute 60'],
+    ['20220101000060', 'second 60'],
+    ['20221301000000 +0000', 'month 13 in the usual format'],
+    ['20220431000000 +0100', '31 April in the usual format'],
+  ])('returns an invalid Date for %s, which has %s', (timestamp) => {
+    expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
+  });
+
+  test('reads 29 February in a leap year', () => {
+    expect(xmltvTimestampToUtcDate('20240229000000 +0000')).toEqual(new Date('2024-02-29T00:00:00Z'));
+    expect(xmltvTimestampToUtcDate('20000229')).toEqual(new Date('2000-02-29T00:00:00Z'));
   });
 
   test('returns an invalid Date when there is no whole year', () => {
