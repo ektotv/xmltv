@@ -126,16 +126,12 @@ const TIMEZONE_OFFSETS = /* @__PURE__ */ new Map([
 ]);
 
 /**
- * Reads the minutes of a timezone written as `hhmm`, `hh:mm` or `hh`, which must run to
- * the end of the text, apart from whitespace. Returns NaN when the text from `start` is
- * anything else. `hh` is only allowed after a plus, because "1990-07" ends in a minus
- * and two digits.
+ * Reads the minutes of a timezone written as `hhmm`, `hh:mm` or `hh`, which must run up
+ * to `end`, the end of the text without the whitespace after it. Returns NaN when the
+ * text from `start` is anything else. `hh` is only allowed after a plus, because
+ * "1990-07" ends in a minus and two digits.
  */
-function readOffsetMinutes(timestamp: string, start: number, allowHoursOnly: boolean): number {
-  let end = timestamp.length;
-  while (end > start && timestamp.charCodeAt(end - 1) <= SPACE) {
-    end--;
-  }
+function readOffsetMinutes(timestamp: string, start: number, end: number, allowHoursOnly: boolean): number {
   const rest = end - start;
   if (rest === 2 && allowHoursOnly) {
     return digits(timestamp, start, start + 2) * 60;
@@ -166,6 +162,12 @@ function readLooseTimestamp(timestamp: string): Date {
   let value = 0;
   let offsetMinutes = 0;
 
+  // Found once, because a timezone must run to here and the text can have many minuses
+  let trimmedEnd = timestamp.length;
+  while (trimmedEnd > 0 && timestamp.charCodeAt(trimmedEnd - 1) <= SPACE) {
+    trimmedEnd--;
+  }
+
   for (let i = 0; i < timestamp.length; i++) {
     const code = timestamp.charCodeAt(i);
 
@@ -188,7 +190,7 @@ function readLooseTimestamp(timestamp: string): Date {
         i++;
       }
     } else if (code === PLUS || code === MINUS) {
-      const minutes = readOffsetMinutes(timestamp, i + 1, code === PLUS);
+      const minutes = readOffsetMinutes(timestamp, i + 1, trimmedEnd, code === PLUS);
 
       // A minus that is not followed by a timezone separates the parts of an ISO date
       if (minutes === minutes) {

@@ -224,6 +224,10 @@ describe('Malformed XML', () => {
     ['children that are out of order', programme('<desc>d</desc><title>t</title>'.repeat(20_000))],
     ['comments between children', programme('<!-- c --><desc>d</desc>'.repeat(20_000))],
     ['empty elements that are left out', programme('<desc/><title></title>'.repeat(20_000))],
+    [
+      'a timestamp of minuses followed by spaces',
+      `<tv><programme start="${'-'.repeat(40_000)}${' '.repeat(40_000)}" channel="a"></programme></tv>`,
+    ],
   ])('takes linear time on %s', (_label, xml) => {
     const start = performance.now();
 
