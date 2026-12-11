@@ -569,7 +569,7 @@ parseXmltv('<tv><channel></tv>');
 `parseXmltv` does not throw for a value it cannot read. It leaves the value out or changes it, so that every object it returns can be written and reads back the same:
 
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
-- A channel with no display name, or a programme with no title, is left out, because the DTD requires at least one.
+- A channel with no `id` or display name, or a programme with no `start`, `channel` or title, is left out, because the DTD requires them.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
 - An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.
 - Whitespace at the start and end of text is removed, including whitespace inside a CDATA section or written as a character reference such as `&#32;`.
@@ -586,7 +586,7 @@ It also leaves out a channel or programme that breaks one of these rules from th
 - An `icon` needs a `src`, a `length` needs `units` and a `review` needs a `type`.
 - These attributes must have a value from the list the DTD gives: `units` on `length`, `type` on `review`, `subtitles` and `image`, and `size` and `orient` on `image`.
 
-These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
+These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD, with one exception: the writer does not check for characters that XML does not allow, such as control characters, because the check would slow every write. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
 
 When a channel is left out, the programmes for it are left out too, so that no programme refers to a channel the guide does not have. Only the channel is reported, and its message says that its programmes were left out.
 

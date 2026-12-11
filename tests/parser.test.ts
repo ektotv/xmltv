@@ -642,19 +642,22 @@ describe('Elements that are not written the usual way', () => {
     ['', undefined],
     ['soon', undefined],
   ])('reads the timestamp "%s"', (timestamp, expected) => {
-    const parsed = parseXmltv(
-      `<tv><programme start="${timestamp}" stop="${timestamp}" channel="a"><title>T</title><date>${timestamp}</date></programme></tv>`,
-    );
-    const read = parsed.programmes?.[0];
+    const read = (start: string) =>
+      parseXmltv(
+        `<tv><programme start="${start}" stop="${timestamp}" channel="a"><title>T</title><date>${timestamp}</date></programme></tv>`,
+      ).programmes?.[0];
+    const withStart = read(timestamp);
+    const withUsualStart = read('20220331170000 +0000');
 
     if (expected === undefined) {
-      expect(read).not.toHaveProperty('start');
-      expect(read).not.toHaveProperty('stop');
-      expect(read).not.toHaveProperty('date');
+      // A programme needs a start, so one without a start it can read is left out
+      expect(withStart).toBeUndefined();
+      expect(withUsualStart).not.toHaveProperty('stop');
+      expect(withUsualStart).not.toHaveProperty('date');
     } else {
-      expect(read?.start).toEqual(expected);
-      expect(read?.stop).toEqual(expected);
-      expect(read?.date).toEqual(expected);
+      expect(withStart?.start).toEqual(expected);
+      expect(withUsualStart?.stop).toEqual(expected);
+      expect(withUsualStart?.date).toEqual(expected);
     }
   });
 
@@ -765,6 +768,26 @@ describe('Values that are converted in place', () => {
     expect(parsed).toEqual({
       channels: [{ id: 'd', displayName: [{ value: 'D' }] }],
       programmes: [{ start: new Date('2022-03-31T18:00:00.000Z'), channel: 'd', title: [{ value: 'T' }] }],
+    });
+  });
+
+  test('leaves out a channel with no id and a programme with no start or channel it can read', () => {
+    const parsed = parseXmltv(
+      '<tv><channel><display-name>A</display-name></channel><channel id=""><display-name>B</display-name></channel>' +
+        '<channel\nid="c"><display-name>C</display-name></channel>' +
+        '<programme channel="c"><title>T</title></programme>' +
+        '<programme start="soon" channel="c"><title>T</title></programme>' +
+        '<programme start="20220331180000 +0000"><title>T</title></programme>' +
+        '<programme\nstart="20221331180000 +0000"\nchannel="c"><title>T</title></programme>' +
+        '<programme\nstart="20220331180000 +0000"\nchannel="c"><title>Kept</title></programme></tv>',
+    );
+
+    expect(parsed).toEqual({
+      channels: [
+        { id: '', displayName: [{ value: 'B' }] },
+        { id: 'c', displayName: [{ value: 'C' }] },
+      ],
+      programmes: [{ start: new Date('2022-03-31T18:00:00.000Z'), channel: 'c', title: [{ value: 'Kept' }] }],
     });
   });
 
@@ -1049,7 +1072,8 @@ describe('The shape of the result', () => {
 
   test('reads a text element that holds more than text', () => {
     const titles = (inner: string) =>
-      parseXmltv(`<tv><programme channel="a"><title>${inner}</title></programme></tv>`).programmes?.[0].title;
+      parseXmltv(`<tv><programme start="2022" channel="a"><title>${inner}</title></programme></tv>`).programmes?.[0]
+        .title;
 
     expect(titles('  spaced  ')).toEqual([{ value: 'spaced' }]);
     expect(titles('a<!-- note -->b')).toEqual([{ value: 'ab' }]);
@@ -1068,9 +1092,9 @@ describe('The shape of the result', () => {
       { value: 'a long title that is more than a few characters & has an entity' },
     ]);
     expect(titles('')).toBeUndefined();
-    expect(parseXmltv('<tv><programme channel="a"><title>a</title ></programme></tv>').programmes?.[0].title).toEqual([
-      { value: 'a' },
-    ]);
+    expect(
+      parseXmltv('<tv><programme start="2022" channel="a"><title>a</title ></programme></tv>').programmes?.[0].title,
+    ).toEqual([{ value: 'a' }]);
   });
 });
 
@@ -1123,12 +1147,12 @@ describe('Attributes the DTD does not have, when they repeat', () => {
 
   test('tells apart unknown attribute names of the same length and first letter', () => {
     const parsed = parseXmltv(
-      '<tv><channel xa="1" xb="2" xa2="3" id="c"><display-name>D</display-name></channel><channel xb="4" xa="5"><display-name>D</display-name></channel></tv>',
+      '<tv><channel xa="1" xb="2" xa2="3" id="c"><display-name>D</display-name></channel><channel xb="4" xa="5" id="d"><display-name>D</display-name></channel></tv>',
     );
 
     expect(parsed.channels).toEqual([
       { id: 'c', displayName: [{ value: 'D' }], extraAttributes: { xa: '1', xb: '2', xa2: '3' } },
-      { displayName: [{ value: 'D' }], extraAttributes: { xb: '4', xa: '5' } },
+      { id: 'd', displayName: [{ value: 'D' }], extraAttributes: { xb: '4', xa: '5' } },
     ]);
   });
 
@@ -1137,7 +1161,7 @@ describe('Attributes the DTD does not have, when they repeat', () => {
       parseXmltv('<tv><channel __proto__="a" id="1"><display-name>D</display-name></channel></tv>').channels?.[0].id,
     ).toBe('1');
 
-    const channel = parseXmltv('<tv><channel __proto_x="b"><display-name>D</display-name></channel></tv>')
+    const channel = parseXmltv('<tv><channel __proto_x="b" id="1"><display-name>D</display-name></channel></tv>')
       .channels?.[0];
 
     expect(Object.keys(channel?.extraAttributes ?? {})).toEqual(['__proto_x']);

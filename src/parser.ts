@@ -1935,7 +1935,7 @@ function readChannel(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out.displayName === undefined ? undefined : out;
+      return out.id === undefined || out.displayName === undefined ? undefined : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
@@ -2062,7 +2062,7 @@ function readProgramme(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out.title === undefined ? undefined : out;
+      return out.start === undefined || out.channel === undefined || out.title === undefined ? undefined : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {

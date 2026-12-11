@@ -107,13 +107,13 @@ export const definitions: Record<string, Definition> = {
     ],
     keepsExtra: true,
   },
-  // A channel without a display name, or a programme without a title, is left out
+  // A channel or programme without something the DTD requires is left out
   'channel': {
     key: 'channels',
     children: ['display-name', 'icon', 'url'],
     attributes: ['id'],
     keepsExtra: true,
-    requires: ['displayName'],
+    requires: ['id', 'displayName'],
   },
   'programme': {
     key: 'programmes',
@@ -146,7 +146,7 @@ export const definitions: Record<string, Definition> = {
     ],
     attributes: ['start', 'stop', 'pdc-start', 'vps-start', 'showview', 'videoplus', 'channel', 'clumpidx'],
     keepsExtra: true,
-    requires: ['title'],
+    requires: ['start', 'channel', 'title'],
   },
   'display-name': textWithLang,
   'title': textWithLang,
