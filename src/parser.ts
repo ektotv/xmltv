@@ -131,7 +131,7 @@ function readTrimmedText(start: number, end: number): string | undefined {
 }
 
 // Returns the index after `needle`, or the end of the input when it is not found
-function findEndOf(needle: string, from: number): number {
+function findIndexAfter(needle: string, from: number): number {
   const at = input.indexOf(needle, from);
   return at === -1 ? inputLength : at + needle.length;
 }
@@ -437,12 +437,12 @@ function readConvertedValue(convert: number): unknown {
 // that starts at `tagStart`. Returns the text of a CDATA section.
 function skipSpecial(tagStart: number, code: number): string | undefined {
   if (code === QUESTION) {
-    position = findEndOf('?>', tagStart + 2);
+    position = findIndexAfter('?>', tagStart + 2);
     return undefined;
   }
 
   if (input.startsWith('<!--', tagStart)) {
-    position = findEndOf('-->', tagStart + 4);
+    position = findIndexAfter('-->', tagStart + 4);
     return undefined;
   }
 
@@ -452,7 +452,7 @@ function skipSpecial(tagStart: number, code: number): string | undefined {
     return input.substring(tagStart + 9, end === -1 ? inputLength : end);
   }
 
-  position = findEndOf('>', tagStart + 2);
+  position = findIndexAfter('>', tagStart + 2);
   return undefined;
 }
 
@@ -532,7 +532,7 @@ function parseExtra(name: string): XmltvExtraElement {
     }
 
     if (code === SLASH) {
-      position = findEndOf('>', position);
+      position = findIndexAfter('>', position);
       return extra;
     }
 
@@ -619,7 +619,7 @@ function readAttributes(rule: TagRule, out: ParsedObject | null): ParsedObject |
     }
 
     if (code === SLASH) {
-      position = codes[position + 1] === GREATER_THAN ? position + 2 : findEndOf('>', position);
+      position = codes[position + 1] === GREATER_THAN ? position + 2 : findIndexAfter('>', position);
       selfClosed = true;
       return out;
     }
@@ -1842,7 +1842,7 @@ export function parse(xml: string): Xmltv {
       if (code === EXCLAMATION || code === QUESTION) {
         skipSpecial(tagStart, code);
       } else if (code === SLASH) {
-        position = findEndOf('>', tagStart + 2);
+        position = findIndexAfter('>', tagStart + 2);
       } else {
         position = tagStart + 1;
         skipName();
