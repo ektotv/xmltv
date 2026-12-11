@@ -683,6 +683,13 @@ function readExtraName(): string {
   return name;
 }
 
+// Returns a run of text between the child elements of an unknown element as it was
+// written, or undefined when it is only whitespace. Whitespace from a CDATA section is in
+// `text`, and is left out too, so that the run reads the same after it is written.
+function finishTextRun(text: string | undefined, before: string, after: string): string | undefined {
+  return text === undefined || trimWhitespace(text) === '' ? undefined : before + text + after;
+}
+
 // Reads an element the DTD does not have. The position is on the character after its name.
 function parseExtra(name: string): XmltvExtraElement {
   const extra = new ExtraElement(name);
@@ -768,8 +775,9 @@ function parseExtra(name: string): XmltvExtraElement {
           }
         }
       } else {
-        if (text !== undefined) {
-          children.push(spaceBeforeText + text + spaceAfterText);
+        const run = finishTextRun(text, spaceBeforeText, spaceAfterText);
+        if (run !== undefined) {
+          children.push(run);
         }
         extra.children = children;
       }
@@ -801,14 +809,16 @@ function parseExtra(name: string): XmltvExtraElement {
     const child = parseExtra(input.substring(nameStart, position));
     extraDepth--;
 
+    const run = finishTextRun(text, spaceBeforeText, spaceAfterText);
+
     if (children === undefined) {
       children =
-        text === undefined
+        run === undefined
           ? createList<XmltvExtraElement | string>(child)
-          : createList<XmltvExtraElement | string>(spaceBeforeText + text + spaceAfterText, child);
+          : createList<XmltvExtraElement | string>(run, child);
     } else {
-      if (text !== undefined) {
-        children.push(spaceBeforeText + text + spaceAfterText);
+      if (run !== undefined) {
+        children.push(run);
       }
       children.push(child);
     }

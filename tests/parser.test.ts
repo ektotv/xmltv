@@ -391,6 +391,8 @@ describe('Content that is not in the XMLTV DTD', () => {
     });
     expect(extra(' <![CDATA[a]]><b/>')).toEqual({ name: 'note', children: [' a', { name: 'b' }] });
     expect(extra('\n  <![CDATA[]]>\n  <b/>')).toEqual({ name: 'note', children: [{ name: 'b' }] });
+    expect(extra('<![CDATA[ ]]><b/><![CDATA[\t]]>')).toEqual({ name: 'note', children: [{ name: 'b' }] });
+    expect(extra('a<![CDATA[ ]]><b/>')).toEqual({ name: 'note', children: ['a ', { name: 'b' }] });
   });
 
   test('leaves out the whitespace between the child elements of an unknown element', () => {
