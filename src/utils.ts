@@ -25,25 +25,33 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
   if (timestamp.length === 20 && timestamp.charCodeAt(14) === 32) {
     const sign = timestamp.charCodeAt(15) === 43 ? 1 : timestamp.charCodeAt(15) === 45 ? -1 : NaN;
     const offsetMinutes = sign * (digits(timestamp, 16, 18) * 60 + digits(timestamp, 18, 20));
+    const year = digits(timestamp, 0, 4);
+    const month = digits(timestamp, 4, 6);
     const day = digits(timestamp, 6, 8);
-    const time = Date.UTC(
-      digits(timestamp, 0, 4),
-      digits(timestamp, 4, 6) - 1,
-      day === 0 ? 1 : day,
-      digits(timestamp, 8, 10),
-      digits(timestamp, 10, 12) - offsetMinutes,
-      digits(timestamp, 12, 14),
-    );
 
-    // A character that is not a digit makes the time NaN, and the general approach takes over.
-    if (time === time) {
-      return new Date(time);
+    // Date.UTC reads a year below 100 as 19xx and a month of 00 as December of the year
+    // before, so those are left to the general approach
+    if (year >= 100 && month >= 1 && month <= 12) {
+      const time = Date.UTC(
+        year,
+        month - 1,
+        day === 0 ? 1 : day,
+        digits(timestamp, 8, 10),
+        digits(timestamp, 10, 12) - offsetMinutes,
+        digits(timestamp, 12, 14),
+      );
+
+      // A character that is not a digit makes the time NaN, and the general approach takes over.
+      if (time === time) {
+        return new Date(time);
+      }
     }
   }
 
   return readLooseTimestamp(timestamp);
 }
 
+const SPACE = 32;
 const PLUS = 43;
 const MINUS = 45;
 const FULL_STOP = 46;
@@ -54,11 +62,16 @@ const isDigit = (code: number) => code >= DIGIT_0 && code <= DIGIT_9;
 
 /**
  * Reads the minutes of a timezone written as `hhmm`, `hh:mm` or `hh`, which must run to
- * the end of the text. Returns NaN when the text from `start` is anything else.
- * `hh` is only allowed after a plus, because "1990-07" ends in a minus and two digits.
+ * the end of the text, apart from whitespace. Returns NaN when the text from `start` is
+ * anything else. `hh` is only allowed after a plus, because "1990-07" ends in a minus
+ * and two digits.
  */
 function readOffsetMinutes(timestamp: string, start: number, allowHoursOnly: boolean): number {
-  const rest = timestamp.length - start;
+  let end = timestamp.length;
+  while (end > start && timestamp.charCodeAt(end - 1) <= SPACE) {
+    end--;
+  }
+  const rest = end - start;
   if (rest === 2 && allowHoursOnly) {
     return digits(timestamp, start, start + 2) * 60;
   }
@@ -146,7 +159,9 @@ function readLooseTimestamp(timestamp: string): Date {
 export function dateToXmltvUtcTimestamp(date: Date) {
   const padZeroes = (num: number) => (num < 10 ? `0${num}` : num.toString());
 
-  const year = padZeroes(date.getUTCFullYear());
+  // The year has four digits. A year outside 0 to 9999 is written as it is.
+  const fullYear = date.getUTCFullYear();
+  const year = fullYear >= 0 && fullYear < 1000 ? fullYear.toString().padStart(4, '0') : fullYear.toString();
   const month = padZeroes(date.getUTCMonth() + 1);
   const day = padZeroes(date.getUTCDate());
   const hours = padZeroes(date.getUTCHours());

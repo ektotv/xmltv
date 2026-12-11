@@ -620,10 +620,22 @@ describe('Values that are converted in place', () => {
   });
 
   test('reads a timestamp with a month of 00 or a year below 100', () => {
-    expect(starts('20250001000000 +0000', '00500101000000 +0000')).toEqual([
-      '2024-12-01T00:00:00.000Z',
-      '1950-01-01T00:00:00.000Z',
+    expect(starts('20250001000000 +0000', '00500101000000 +0000', '00420203040506 +0100')).toEqual([
+      '2025-01-01T00:00:00.000Z',
+      '0050-01-01T00:00:00.000Z',
+      '0042-02-03T03:05:06.000Z',
     ]);
+  });
+
+  test('keeps the timezone of a timestamp that has whitespace after it', () => {
+    expect(starts('20220331180000 +0100 ', '20220331180000 +0100\n', '202203311800 -0130 ')).toEqual([
+      '2022-03-31T17:00:00.000Z',
+      '2022-03-31T17:00:00.000Z',
+      '2022-03-31T19:30:00.000Z',
+    ]);
+    expect(parseXmltv(programme('<date>20220101000000 +0100&#32;</date>')).programmes?.[0].date).toEqual(
+      new Date('2021-12-31T23:00:00Z'),
+    );
   });
 
   test('gives each programme its own Date object', () => {

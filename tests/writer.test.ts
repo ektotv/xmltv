@@ -3,7 +3,6 @@ import { describe, expect, test, vi } from 'vitest';
 import { parseXmltv, writeXmltv } from '../src/main.ts';
 import type { XmltvWriteProblem } from '../src/main.ts';
 import type { Xmltv, XmltvProgramme } from '../src/types.ts';
-import { dateToXmltvUtcTimestamp } from '../src/utils.ts';
 import { makeDenseGuide } from './fixtures/denseGuide.ts';
 
 const example = fs.readFileSync(`./tests/fixtures/example.xml`, { encoding: 'utf-8' });
@@ -484,21 +483,22 @@ describe('Skipping channels and programmes that cannot be written', () => {
 
 describe('Timestamps', () => {
   test.each([
-    '2022-03-31T18:00:00.000Z',
-    '2022-03-31T18:07:59.999Z',
-    '2024-02-29T23:59:59.000Z',
-    '2024-03-01T00:00:00.000Z',
-    '1970-01-01T00:00:00.000Z',
-    '1969-12-31T23:59:59.999Z',
-    '1900-01-01T00:00:01.000Z',
-    '0999-06-15T12:30:45.000Z',
-    '9999-12-31T23:59:59.999Z',
-    '+010000-01-01T00:00:00.000Z',
-    '+275760-09-13T00:00:00.000Z',
-    '-000001-01-01T00:00:00.000Z',
-  ])('%s is written the same in an attribute and in <date> as dateToXmltvUtcTimestamp writes it', (iso) => {
+    ['2022-03-31T18:00:00.000Z', '20220331180000 +0000'],
+    ['2022-03-31T18:07:59.999Z', '20220331180759 +0000'],
+    ['2024-02-29T23:59:59.000Z', '20240229235959 +0000'],
+    ['2024-03-01T00:00:00.000Z', '20240301000000 +0000'],
+    ['1970-01-01T00:00:00.000Z', '19700101000000 +0000'],
+    ['1969-12-31T23:59:59.999Z', '19691231235959 +0000'],
+    ['1900-01-01T00:00:01.000Z', '19000101000001 +0000'],
+    ['0999-06-15T12:30:45.000Z', '09990615123045 +0000'],
+    ['0042-02-03T04:05:06.000Z', '00420203040506 +0000'],
+    ['0000-01-01T00:00:00.000Z', '00000101000000 +0000'],
+    ['9999-12-31T23:59:59.999Z', '99991231235959 +0000'],
+    ['+010000-01-01T00:00:00.000Z', '100000101000000 +0000'],
+    ['+275760-09-13T00:00:00.000Z', '2757600913000000 +0000'],
+    ['-000001-01-01T00:00:00.000Z', '-10101000000 +0000'],
+  ])('%s is written as %s in an attribute and in <date>', (iso, timestamp) => {
     const date = new Date(iso);
-    const timestamp = dateToXmltvUtcTimestamp(date);
     const xml = writeXmltv({
       date,
       programmes: [
@@ -510,6 +510,20 @@ describe('Timestamps', () => {
       `${header}<tv date="${timestamp}"><programme start="${timestamp}" stop="${timestamp}" channel="a">` +
         `<title>T</title><date>${timestamp}</date><previously-shown start="${timestamp}"/></programme></tv>`,
     );
+  });
+
+  test.each([
+    '2022-03-31T18:07:59.000Z',
+    '1969-12-31T23:59:59.000Z',
+    '0999-06-15T12:30:45.000Z',
+    '0042-02-03T04:05:06.000Z',
+    '0000-01-01T00:00:00.000Z',
+    '9999-12-31T23:59:59.000Z',
+  ])('%s is read back as the same time', (iso) => {
+    const date = new Date(iso);
+    const xml = writeXmltv({ programmes: [{ start: date, channel: 'a', title: [{ value: 'T' }] }] });
+
+    expect(parseXmltv(xml).programmes?.[0].start).toEqual(date);
   });
 
   test('many days in one guide are each written with their own date', () => {
