@@ -61,6 +61,33 @@ export type WriteXmltvOptions = {
   invalidBatch?: number;
 
   /**
+   * Write the channels. With `false` the channels are left out and not checked.
+   *
+   * @default true
+   */
+  includeChannels?: boolean;
+
+  /**
+   * Write the programmes. With `false` the programmes are left out and not checked.
+   *
+   * @default true
+   */
+  includeProgrammes?: boolean;
+
+  /**
+   * Leave out every programme whose channel is not written, without reporting it. The
+   * XMLTV DTD allows a programme for a channel the guide does not have, so by default
+   * such programmes are written. It cannot be used with `includeChannels: false`, because
+   * then every programme would be left out.
+   *
+   * A programme whose channel was left out as invalid is always left out, unless another
+   * channel with the same id is written.
+   *
+   * @default false
+   */
+  dropProgrammesWithoutChannels?: boolean;
+
+  /**
    * Write each element on its own line, indented by this text once for each level, eg
    * two spaces or a tab. It may only have spaces and tabs. An element that holds text is
    * kept on one line, so no text in the document changes.
@@ -1769,7 +1796,22 @@ function reporter(options: WriteXmltvOptions | undefined) {
   return { add, flush };
 }
 
-// The id of a channel that is left out, when it has one that a programme can refer to
+// The id of a channel, when it has one that a programme can refer to
+function readBooleanOption(
+  options: WriteXmltvOptions | undefined,
+  name: 'includeChannels' | 'includeProgrammes' | 'dropProgrammesWithoutChannels',
+  defaultValue: boolean,
+): boolean {
+  const value = options?.[name];
+  if (value === undefined) {
+    return defaultValue;
+  }
+  if (typeof value !== 'boolean') {
+    throw new TypeError(`Cannot write tv: ${name} must be a boolean, got ${describeType(value)}`);
+  }
+  return value;
+}
+
 function readChannelId(channel: unknown): string | undefined {
   if (typeof channel !== 'object' || channel === null || !('id' in channel)) {
     return undefined;
@@ -1864,6 +1906,14 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
   if (indent !== currentIndent) {
     setIndent(indent);
   }
+  const includeChannels = readBooleanOption(options, 'includeChannels', true);
+  const includeProgrammes = readBooleanOption(options, 'includeProgrammes', true);
+  const dropProgrammesWithoutChannels = readBooleanOption(options, 'dropProgrammesWithoutChannels', false);
+  if (dropProgrammesWithoutChannels && !includeChannels) {
+    throw new TypeError(
+      'Cannot write tv: dropProgrammesWithoutChannels cannot be used with includeChannels: false, because every programme would be left out',
+    );
+  }
   const problems = reporter(options);
   if (hourMinuteTexts.length === 0) {
     fillTimeTexts();
@@ -1894,33 +1944,52 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
     addMarkup(TAG_END);
     const linesBefore = openContainer();
 
-    // The programmes of a channel that is left out are left out too, so that no
-    // programme refers to a channel the guide does not have
+    // The ids of the channels that were written, and of those that were left out as invalid
+    const writtenChannelIds = new Set<string>();
     const skippedChannelIds = new Set<string>();
 
     const channels = xmltv.channels;
-    if (channels !== undefined) {
+    if (channels !== undefined && includeChannels) {
       isList('channels', channels);
-      writeItems('channels', channels, writeChannel, (problem) => {
-        const id = readChannelId(channels[problem.index]);
-        if (id !== undefined) {
-          skippedChannelIds.add(id);
-          problem.message += ` (programmes for channel ${JSON.stringify(id)} are left out too)`;
-        }
-        problems.add(problem);
-      });
+      writeItems(
+        'channels',
+        channels,
+        (channel) => {
+          writeChannel(channel);
+          // writeChannel has checked that the id is a string
+          writtenChannelIds.add(channel.id);
+        },
+        (problem) => {
+          const id = readChannelId(channels[problem.index]);
+          if (id !== undefined) {
+            skippedChannelIds.add(id);
+            // A channel with the same id that comes later can still be written
+            if (!writtenChannelIds.has(id)) {
+              problem.message += ` (programmes for channel ${JSON.stringify(id)} are left out too)`;
+            }
+          }
+          problems.add(problem);
+        },
+      );
     }
 
     const programmes = xmltv.programmes;
-    if (programmes !== undefined) {
+    if (programmes !== undefined && includeProgrammes) {
       isList('programmes', programmes);
-      if (skippedChannelIds.size === 0) {
-        writeItems('programmes', programmes, writeProgramme, problems.add);
-      } else {
+      if (dropProgrammesWithoutChannels) {
         writeItems('programmes', programmes, writeProgramme, problems.add, (programme) => {
           const channel = readProgrammeChannel(programme);
-          return channel !== undefined && skippedChannelIds.has(channel);
+          return channel !== undefined && !writtenChannelIds.has(channel);
         });
+      } else if (skippedChannelIds.size !== 0) {
+        // The programmes of a channel that was left out are left out too, so that no
+        // programme refers to a channel the guide had and lost
+        writeItems('programmes', programmes, writeProgramme, problems.add, (programme) => {
+          const channel = readProgrammeChannel(programme);
+          return channel !== undefined && skippedChannelIds.has(channel) && !writtenChannelIds.has(channel);
+        });
+      } else {
+        writeItems('programmes', programmes, writeProgramme, problems.add);
       }
     }
 

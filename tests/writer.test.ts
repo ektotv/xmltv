@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 import { parseXmltv, writeXmltv } from '../src/main.ts';
-import type { XmltvWriteProblem } from '../src/main.ts';
+import type { WriteXmltvOptions, XmltvWriteProblem } from '../src/main.ts';
 import type { Xmltv, XmltvProgramme } from '../src/types.ts';
 import { makeDenseGuide } from './fixtures/denseGuide.ts';
 
@@ -800,6 +800,116 @@ describe('Skipping channels and programmes that cannot be written', () => {
       'Skipped programmes[2]: channel must be a string or a number, got object',
       'Skipped programmes[3]: no channel',
     ]);
+  });
+
+  test.each([
+    [
+      'before',
+      [
+        { id: 'a', displayName: [] },
+        { id: 'a', displayName: [{ value: 'A' }] },
+      ],
+      // The writer cannot know yet that a later channel with the same id will be written
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array (programmes for channel "a" are left out too)',
+    ],
+    [
+      'after',
+      [
+        { id: 'a', displayName: [{ value: 'A' }] },
+        { id: 'a', displayName: [] },
+      ],
+      'Skipped channels[1]: displayName must be an array with at least one item, got an empty array',
+    ],
+  ])('the programmes stay when a skipped channel comes %s a written channel with the same id', (_, list, message) => {
+    const { xml, calls } = collect({ channels: list as never, programmes: [good('a'), good('a')] });
+
+    expect(parseXmltv(xml).channels).toHaveLength(1);
+    expect(parseXmltv(xml).programmes).toHaveLength(2);
+    expect(calls.flat().map((problem) => problem.message)).toEqual([message]);
+  });
+
+  test('the programmes are left out when every channel with their id is skipped', () => {
+    const { xml } = collect({
+      channels: [
+        { id: 'a', displayName: [] },
+        { id: 'a', displayName: 'A' as never },
+        { id: 'b', displayName: [{ value: 'B' }] },
+      ],
+      programmes: [good('a'), good('b')],
+    });
+
+    expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['b']);
+  });
+
+  describe('includeChannels, includeProgrammes and dropProgrammesWithoutChannels', () => {
+    const channels = [
+      { id: 'a', displayName: [{ value: 'A' }] },
+      { id: 'b', displayName: [] },
+    ];
+    const programmes = [good('a'), good('b'), good('elsewhere')];
+    const written = (options: WriteXmltvOptions) => {
+      const xml = writeXmltv({ channels, programmes }, { onInvalid: () => {}, ...options });
+      const parsed = parseXmltv(xml);
+      return {
+        channels: parsed.channels?.map((channel) => channel.id),
+        programmes: parsed.programmes?.map((programme) => programme.channel),
+      };
+    };
+
+    test('by default every valid channel and programme is written, including a programme whose channel is not in the guide', () => {
+      expect(written({})).toEqual({ channels: ['a'], programmes: ['a', 'elsewhere'] });
+    });
+
+    test('includeChannels: false leaves out the channels without checking them, and keeps every programme', () => {
+      const problems: XmltvWriteProblem[] = [];
+      const xml = writeXmltv(
+        { channels, programmes },
+        { includeChannels: false, onInvalid: (batch) => problems.push(...batch) },
+      );
+
+      expect(parseXmltv(xml)).toEqual({ programmes: parseXmltv(writeXmltv({ programmes })).programmes });
+      expect(problems).toEqual([]);
+    });
+
+    test('includeProgrammes: false leaves out the programmes', () => {
+      expect(written({ includeProgrammes: false })).toEqual({ channels: ['a'], programmes: undefined });
+    });
+
+    test('dropProgrammesWithoutChannels leaves out programmes whose channel is not written, without a report', () => {
+      const problems: XmltvWriteProblem[] = [];
+      const xml = writeXmltv(
+        { channels, programmes },
+        { dropProgrammesWithoutChannels: true, onInvalid: (batch) => problems.push(...batch) },
+      );
+
+      expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['a']);
+      expect(problems.map((problem) => problem.section)).toEqual(['channels']);
+      expect(written({ dropProgrammesWithoutChannels: true, includeProgrammes: false })).toEqual({
+        channels: ['a'],
+        programmes: undefined,
+      });
+    });
+
+    test('dropProgrammesWithoutChannels leaves out every programme of a guide with no channels', () => {
+      expect(writeXmltv({ programmes }, { dropProgrammesWithoutChannels: true })).not.toContain('<programme');
+    });
+
+    test('dropProgrammesWithoutChannels with includeChannels: false throws', () => {
+      expect(() => writeXmltv({ programmes }, { includeChannels: false, dropProgrammesWithoutChannels: true })).toThrow(
+        new TypeError(
+          'Cannot write tv: dropProgrammesWithoutChannels cannot be used with includeChannels: false, because every programme would be left out',
+        ),
+      );
+    });
+
+    test.each(['includeChannels', 'includeProgrammes', 'dropProgrammesWithoutChannels'])(
+      '%s that is not a boolean throws',
+      (name) => {
+        expect(() => writeXmltv({ programmes }, { [name]: 'yes' } as WriteXmltvOptions)).toThrow(
+          `Cannot write tv: ${name} must be a boolean, got string`,
+        );
+      },
+    );
   });
 
   test('a programme for a channel the guide does not have is still written', () => {

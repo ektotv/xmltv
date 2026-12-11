@@ -557,6 +557,23 @@ const xml = writeXmltv(guide, { indent: '  ' });
 
 An element that holds text is kept on one line, together with any elements inside it, so the text is the same when the file is parsed again. Indented output takes about half as long again to write as output on one line.
 
+### Writing only channels or only programmes
+
+`includeChannels` and `includeProgrammes` leave out all the channels or all the programmes. What is left out is not checked.
+
+```typescript
+const channelsOnly = writeXmltv(guide, { includeProgrammes: false });
+const programmesOnly = writeXmltv(guide, { includeChannels: false });
+```
+
+The XMLTV DTD allows a programme whose channel is not in the guide, so such programmes are written by default. Pass `dropProgrammesWithoutChannels: true` to leave out every programme whose channel is not written. It cannot be used with `includeChannels: false`, because every programme would then be left out, and `writeXmltv` throws a `TypeError` instead.
+
+| Option                          | Default |
+| ------------------------------- | ------- |
+| `includeChannels`               | `true`  |
+| `includeProgrammes`             | `true`  |
+| `dropProgrammesWithoutChannels` | `false` |
+
 ### Errors
 
 `parseXmltv` throws when a tag is closed by the wrong close tag, or when the file ends inside an element. The message has the line and column.
@@ -590,7 +607,7 @@ It also leaves out a channel or programme that breaks one of these rules from th
 
 These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD, with one exception: the writer does not check for characters that XML does not allow, such as control characters, because the check would slow every write. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.
 
-When a channel is left out, the programmes for it are left out too, so that no programme refers to a channel the guide does not have. Only the channel is reported, and its message says that its programmes were left out.
+When a channel is left out and no other channel with its id is written, the programmes for it are left out too, so that no programme refers to a channel the guide had and lost. Only the channel is reported, and its message says that its programmes were left out.
 
 By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself.
 
