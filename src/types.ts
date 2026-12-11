@@ -6,14 +6,14 @@
  * {
  *   name: 'crid',
  *   attributes: { type: 'series' },
- *   _value: 'abc',
- *   children: [{ name: 'part', _value: '1' }],
+ *   value: 'abc',
+ *   children: [{ name: 'part', value: '1' }],
  * }
  */
 export type XmltvExtraElement = {
   name: string;
   attributes?: Record<string, string>;
-  _value?: string;
+  value?: string;
   children?: XmltvExtraElement[];
 };
 
@@ -68,7 +68,7 @@ export type XmltvImage = XmltvExtraAttributes & {
   /**
    * URL of the image
    */
-  _value: string;
+  value: string;
 
   /**
    * Size of the image
@@ -115,7 +115,7 @@ export type XmltvPerson = XmltvExtras & {
   /**
    * The name of the person.
    */
-  _value: string;
+  value: string;
 
   /**
    * The role of the actor in the programme eg Bryan Cranston's role in Breaking Bad is "Walter White".
@@ -210,7 +210,7 @@ type XmltvStringWithLang = XmltvExtraAttributes & {
   /**
    * The value of the string
    */
-  _value: string;
+  value: string;
 
   /**
    * The lang code of the string eg. "en" for English, "es" for Spanish, etc.
@@ -307,7 +307,7 @@ export type XmltvUrl = XmltvExtraAttributes & {
   /**
    * Value of the URL
    */
-  _value: string;
+  value: string;
 
   /**
    * System of the URL, eg "imdb", "thetvdb", etc.
@@ -328,7 +328,7 @@ export type XmltvEpisodeNumber = XmltvExtraAttributes & {
   /**
    * The episode number as a XMLTV episode number string eg. "2.3.2".
    */
-  _value?: string;
+  value?: string;
 };
 
 /**
@@ -409,7 +409,7 @@ export type XmltvLength = XmltvExtraAttributes & {
   /**
    * The length of the programme
    */
-  _value: number;
+  value: number;
 
   /**
    * The units of the length
@@ -451,7 +451,7 @@ export type XmltvReview = XmltvExtraAttributes & {
   /**
    * The value of this element must be either the text of the review, or a URL that links to it.
    */
-  _value: string;
+  value: string;
 
   /**
    * The type of review
@@ -515,9 +515,9 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   title: [
-   *     { _value: 'The Simpsons', lang: 'en' },
-   *     { _value: 'Los Simpson', lang: 'es' },
-   *     { _value: 'Les Simpson', lang: 'fr' },
+   *     { value: 'The Simpsons', lang: 'en' },
+   *     { value: 'Los Simpson', lang: 'es' },
+   *     { value: 'Les Simpson', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -644,9 +644,9 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   subTitle: [
-   *     { _value: 'Treehouse of Horror XXVII', lang: 'en' },
-   *     { _value: 'El árbol de los horrores XXVII', lang: 'es' },
-   *     { _value: "Le manoir de l'horreur XXVII", lang: 'fr' },
+   *     { value: 'Treehouse of Horror XXVII', lang: 'en' },
+   *     { value: 'El árbol de los horrores XXVII', lang: 'es' },
+   *     { value: "Le manoir de l'horreur XXVII", lang: 'fr' },
    *   ]
    * }
    * ```
@@ -660,9 +660,9 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   desc: [
-   *     { _value: 'The Simpsons go to a haunted house.', lang: 'en' },
-   *     { _value: 'Los Simpson van a una casa embrujada.', lang: 'es' },
-   *     { _value: 'Les Simpson vont dans une maison hantée.', lang: 'fr' },
+   *     { value: 'The Simpsons go to a haunted house.', lang: 'en' },
+   *     { value: 'Los Simpson van a una casa embrujada.', lang: 'es' },
+   *     { value: 'Les Simpson vont dans une maison hantée.', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -676,12 +676,12 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   credits: {
-   *     directors: [{ _value: 'David Silverman' }],
+   *     directors: [{ value: 'David Silverman' }],
    *     actors: [
-   *       { _value: 'Dan Castellaneta', role: 'Homer Simpson' },
-   *       { _value: 'Julie Kavner', role: 'Marge Simpson' },
-   *       { _value: 'Nancy Cartwright', role: 'Bart Simpson' },
-   *       { _value: 'Yeardley Smith', role: 'Lisa Simpson' },
+   *       { value: 'Dan Castellaneta', role: 'Homer Simpson' },
+   *       { value: 'Julie Kavner', role: 'Marge Simpson' },
+   *       { value: 'Nancy Cartwright', role: 'Bart Simpson' },
+   *       { value: 'Yeardley Smith', role: 'Lisa Simpson' },
    *     ],
    *   }
    * }
@@ -725,9 +725,9 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   keywords: [
-   *     { _value: 'Halloween', lang: 'en' },
-   *     { _value: 'Halloween', lang: 'es' },
-   *     { _value: 'Halloween', lang: 'fr' },
+   *     { value: 'Halloween', lang: 'en' },
+   *     { value: 'Halloween', lang: 'es' },
+   *     { value: 'Halloween', lang: 'fr' },
    *   ]
    * }
    * ```
@@ -766,7 +766,7 @@ export type XmltvProgramme = XmltvExtras & {
    * {
    *   length: {
    *     units: 'minutes',
-   *     _value: 30
+   *     value: 30
    *   }
    * }
    * ```
@@ -796,7 +796,7 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   url: {
-   *    _value: 'https://example.com/program',
+   *    value: 'https://example.com/program',
    *    system: 'imdb'
    *   }
    * }
@@ -810,7 +810,7 @@ export type XmltvProgramme = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   country: [{ _value: 'US' }, { _value: 'GB' }]
+   *   country: [{ value: 'US' }, { value: 'GB' }]
    * }
    * ```
    */
@@ -823,7 +823,7 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   episodeNum: [{
-   *     _value: 'S27E07',
+   *     value: 'S27E07',
    *     type: '27.7'
    *   }]
    * }
@@ -964,8 +964,8 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   subtitles: [
-   *     { type: 'teletext', language: {_value: 'English'} },
-   *     { type: 'onscreen', language: {_value: 'French', lang: 'fr'} }
+   *     { type: 'teletext', language: {value: 'English'} },
+   *     { type: 'onscreen', language: {value: 'French', lang: 'fr'} }
    *   ]
    * }
    * ```
@@ -981,7 +981,7 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   system: 'MPAA',
-   *   _value: 'PG',
+   *   value: 'PG',
    *   icon: [{
    *     src: 'https://www.themoviedb.org/assets/1/v4/logos/32x32-blue-1f8b5c2fda197d0ee7d4f5b9fdca72a67ac3c9f7f8f8f8f8f8f8f8f8f8f8f8f8f.png',
    *     width: 32,
@@ -1039,7 +1039,7 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *  review: {
-   *   _value: 'https://www.imdb.com/title/tt0111161/reviews',
+   *   value: 'https://www.imdb.com/title/tt0111161/reviews',
    *  type: 'url',
    * source: 'IMDB',
    * reviewer: 'John Doe',
@@ -1051,7 +1051,7 @@ export type XmltvProgramme = XmltvExtras & {
    * ```typescript
    * {
    *   review: [{
-   *     _value: 'A great movie',
+   *     value: 'A great movie',
    *     type: 'text',
    *     source: 'IMDB',
    *     reviewer: 'John Doe',
@@ -1103,10 +1103,10 @@ export type XmltvChannel = XmltvExtras & {
    * ```typescript
    * {
    *   displayName: [{
-   *     _value: 'Channel 1',
+   *     value: 'Channel 1',
    *     lang: 'en'
    *   },{
-   *     _value: 'Kanal 1',
+   *     value: 'Kanal 1',
    *     lang: 'de'
    *   }]
    * }
@@ -1136,7 +1136,7 @@ export type XmltvChannel = XmltvExtras & {
    * @example
    * ```typescript
    * {
-   *   url: [{_value: 'https://www.channel1.com'}]
+   *   url: [{value: 'https://www.channel1.com'}]
    * ]
    * ```
    */

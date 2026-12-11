@@ -12,7 +12,7 @@ describe('Reading XML', () => {
   test('leaves out comments', () => {
     expect(parseXmltv(read('comments.xml')).programmes).toEqual([
       {
-        title: [{ _value: 'Breaking Bad' }],
+        title: [{ value: 'Breaking Bad' }],
         start: new Date('2022-03-31T15:00:00.000Z'),
         stop: new Date('2022-03-31T16:00:00.000Z'),
         channel: 'channel_one',
@@ -24,7 +24,7 @@ describe('Reading XML', () => {
     const xml =
       '<?xml version="1.0"?><!DOCTYPE tv SYSTEM "xmltv.dtd"><?style a?><tv><?note b?><channel id="1"><display-name>One</display-name></channel></tv>';
 
-    expect(parseXmltv(xml)).toEqual({ channels: [{ id: '1', displayName: [{ _value: 'One' }] }] });
+    expect(parseXmltv(xml)).toEqual({ channels: [{ id: '1', displayName: [{ value: 'One' }] }] });
   });
 
   test('returns an empty object when there is no tv element', () => {
@@ -37,7 +37,7 @@ describe('Reading XML', () => {
   test('trims text and ignores whitespace between elements', () => {
     const xml = '<tv>\n  <channel id="1">\n    <display-name>  Channel 1\n</display-name>\n  </channel>\n</tv>';
 
-    expect(parseXmltv(xml)).toEqual({ channels: [{ id: '1', displayName: [{ _value: 'Channel 1' }] }] });
+    expect(parseXmltv(xml)).toEqual({ channels: [{ id: '1', displayName: [{ value: 'Channel 1' }] }] });
   });
 
   test('decodes entities in text and attribute values', () => {
@@ -46,13 +46,13 @@ describe('Reading XML', () => {
     );
 
     expect(parsed.programmes?.[0].channel).toEqual('a&b');
-    expect(parsed.programmes?.[0].title[0]._value).toEqual('Tom & Jerry <3 ©');
+    expect(parsed.programmes?.[0].title[0].value).toEqual('Tom & Jerry <3 ©');
   });
 
   test('keeps the text of a CDATA section as written', () => {
     const parsed = parseXmltv(programme('<desc><![CDATA[1 < 2 &amp; <b>bold</b>]]></desc>'));
 
-    expect(parsed.programmes?.[0].desc).toEqual([{ _value: '1 < 2 &amp; <b>bold</b>' }]);
+    expect(parsed.programmes?.[0].desc).toEqual([{ value: '1 < 2 &amp; <b>bold</b>' }]);
   });
 
   test('reads attributes in double quotes, single quotes and without quotes', () => {
@@ -81,14 +81,14 @@ describe('Reading XML', () => {
           channel: 'a',
           start: new Date('2022-03-31T18:00:00.000Z'),
           new: true,
-          image: [{ _value: 'p.jpg' }],
+          image: [{ value: 'p.jpg' }],
           rating: [{ value: 'PG', icon: [{ src: 'pg.png' }] }],
-          desc: [{ _value: 'D' }],
-          title: [{ _value: 'T' }],
+          desc: [{ value: 'D' }],
+          title: [{ value: 'T' }],
           date: new Date('2021-01-01T00:00:00.000Z'),
         },
       ],
-      channels: [{ id: 'a', url: [{ _value: 'u' }], displayName: [{ _value: 'A' }] }],
+      channels: [{ id: 'a', url: [{ value: 'u' }], displayName: [{ value: 'A' }] }],
     });
   });
 
@@ -102,11 +102,11 @@ describe('Reading XML', () => {
     );
 
     expect(parsed.programmes?.[0]).toMatchObject({
-      credits: { actor: [{ _value: 'Ryan Lee', role: 'Karl', guest: true }] },
+      credits: { actor: [{ value: 'Ryan Lee', role: 'Karl', guest: true }] },
       date: new Date('2021-01-01T00:00:00.000Z'),
-      length: { _value: 60, units: 'minutes' },
+      length: { value: 60, units: 'minutes' },
       video: { present: true, colour: false, aspect: '16:9' },
-      image: [{ _value: 'a.jpg', size: 3 }],
+      image: [{ value: 'a.jpg', size: 3 }],
     });
   });
 
@@ -193,7 +193,7 @@ describe('Elements that differ from a plain text element', () => {
   test('keeps every country of a programme', () => {
     const parsed = parseXmltv(programme('<country lang="en">US</country><country>GB</country>'));
 
-    expect(parsed.programmes?.[0].country).toEqual([{ _value: 'US', lang: 'en' }, { _value: 'GB' }]);
+    expect(parsed.programmes?.[0].country).toEqual([{ value: 'US', lang: 'en' }, { value: 'GB' }]);
   });
 
   test('reads an empty premiere or last-chance as true', () => {
@@ -208,8 +208,8 @@ describe('Elements that differ from a plain text element', () => {
       programme('<premiere lang="en">First showing</premiere><last-chance>Last showing</last-chance>'),
     );
 
-    expect(parsed.programmes?.[0].premiere).toEqual({ _value: 'First showing', lang: 'en' });
-    expect(parsed.programmes?.[0].lastChance).toEqual({ _value: 'Last showing' });
+    expect(parsed.programmes?.[0].premiere).toEqual({ value: 'First showing', lang: 'en' });
+    expect(parsed.programmes?.[0].lastChance).toEqual({ value: 'Last showing' });
   });
 
   test('gives an episode-num without a system the DTD default of onscreen', () => {
@@ -218,8 +218,8 @@ describe('Elements that differ from a plain text element', () => {
     );
 
     expect(parsed.programmes?.[0].episodeNum).toEqual([
-      { _value: 'S01E01', system: 'onscreen' },
-      { _value: '0.0.', system: 'xmltv_ns' },
+      { value: 'S01E01', system: 'onscreen' },
+      { value: '0.0.', system: 'xmltv_ns' },
     ]);
   });
 });
@@ -236,7 +236,7 @@ describe('Content that is not in the XMLTV DTD', () => {
         {
           id: '1',
           extraAttributes: { uniqueID: 'u1' },
-          displayName: [{ _value: 'One', extraAttributes: { eit: '2' } }],
+          displayName: [{ value: 'One', extraAttributes: { eit: '2' } }],
         },
       ],
     });
@@ -252,12 +252,12 @@ describe('Content that is not in the XMLTV DTD', () => {
         {
           id: '1',
           extra: [
-            { name: 'lcn', _value: '5' },
+            { name: 'lcn', value: '5' },
             {
               name: 'crid',
               attributes: { type: 'series' },
-              _value: 'abc',
-              children: [{ name: 'part', attributes: { n: '1' }, _value: 'one & two' }, { name: 'live' }],
+              value: 'abc',
+              children: [{ name: 'part', attributes: { n: '1' }, value: 'one & two' }, { name: 'live' }],
             },
           ],
         },
@@ -271,15 +271,15 @@ describe('Content that is not in the XMLTV DTD', () => {
       '<tv><channel id="1"><note><!-- hidden --><![CDATA[a < b]]><?pi x?></note></channel></tv>',
     );
 
-    expect(parsed.channels?.[0].extra).toEqual([{ name: 'note', _value: 'a < b' }]);
+    expect(parsed.channels?.[0].extra).toEqual([{ name: 'note', value: 'a < b' }]);
   });
 
   test('treats a DTD element under a parent the DTD does not give it as unknown', () => {
     const parsed = parseXmltv(programme('<value>5</value><display-name lang="en">One</display-name>'));
 
     expect(parsed.programmes?.[0].extra).toEqual([
-      { name: 'value', _value: '5' },
-      { name: 'display-name', attributes: { lang: 'en' }, _value: 'One' },
+      { name: 'value', value: '5' },
+      { name: 'display-name', attributes: { lang: 'en' }, value: 'One' },
     ]);
   });
 
@@ -292,7 +292,7 @@ describe('Content that is not in the XMLTV DTD', () => {
   test('drops unknown children of an element that only holds text or attributes', () => {
     const parsed = parseXmltv(programme('<desc>Text<b>bold</b></desc><icon src="a.png"><size>1</size></icon>'));
 
-    expect(parsed.programmes?.[0].desc).toEqual([{ _value: 'Text' }]);
+    expect(parsed.programmes?.[0].desc).toEqual([{ value: 'Text' }]);
     expect(parsed.programmes?.[0].icon).toEqual([{ src: 'a.png' }]);
   });
 
@@ -335,9 +335,9 @@ describe('Elements that are not written the usual way', () => {
     expect(parsed.programmes?.[0]).toEqual({
       start: new Date('2022-03-31T18:00:00.000Z'),
       channel: 'a',
-      title: [{ _value: 'T' }, { _value: 'U' }],
-      desc: [{ _value: 'D' }],
-      category: [{ _value: 'A' }, { _value: 'B' }],
+      title: [{ value: 'T' }, { value: 'U' }],
+      desc: [{ value: 'D' }],
+      category: [{ value: 'A' }, { value: 'B' }],
       date: new Date('2021-01-01T00:00:00.000Z'),
     });
   });
@@ -356,12 +356,7 @@ describe('Elements that are not written the usual way', () => {
       programme('<keyword>a</keyword><keyword>b</keyword><keyword>c</keyword><keyword>d</keyword>'),
     );
 
-    expect(parsed.programmes?.[0].keyword).toEqual([
-      { _value: 'a' },
-      { _value: 'b' },
-      { _value: 'c' },
-      { _value: 'd' },
-    ]);
+    expect(parsed.programmes?.[0].keyword).toEqual([{ value: 'a' }, { value: 'b' }, { value: 'c' }, { value: 'd' }]);
   });
 
   test('reads known attributes that come after an unknown attribute', () => {
@@ -374,8 +369,8 @@ describe('Elements that are not written the usual way', () => {
         extraAttributes: { uniqueID: 'x' },
         start: new Date('2022-03-31T18:00:00.000Z'),
         channel: 'a',
-        title: [{ _value: 'T', lang: 'en' }],
-        desc: [{ _value: 'D' }],
+        title: [{ value: 'T', lang: 'en' }],
+        desc: [{ value: 'D' }],
       },
     ]);
   });
@@ -384,15 +379,15 @@ describe('Elements that are not written the usual way', () => {
     const parsed = parseXmltv(programme('<!-- c --><desc>D</desc><?pi?><lcn>5</lcn><category>A</category>'));
 
     expect(parsed.programmes?.[0]).toMatchObject({
-      desc: [{ _value: 'D' }],
-      category: [{ _value: 'A' }],
-      extra: [{ name: 'lcn', _value: '5' }],
+      desc: [{ value: 'D' }],
+      category: [{ value: 'A' }],
+      extra: [{ name: 'lcn', value: '5' }],
     });
   });
 
   test('keeps the first text of an element that holds other elements', () => {
-    expect(parseXmltv(programme('first<desc>D</desc>second')).programmes?.[0]).toMatchObject({ _value: 'first' });
-    expect(parseXmltv(programme('<desc>D</desc><![CDATA[a < b]]>')).programmes?.[0]).toMatchObject({ _value: 'a < b' });
+    expect(parseXmltv(programme('first<desc>D</desc>second')).programmes?.[0]).toMatchObject({ value: 'first' });
+    expect(parseXmltv(programme('<desc>D</desc><![CDATA[a < b]]>')).programmes?.[0]).toMatchObject({ value: 'a < b' });
   });
 
   test('reads attributes with spaces, single quotes, no quotes and line breaks', () => {
@@ -403,9 +398,9 @@ describe('Elements that are not written the usual way', () => {
     expect(parsed.channels).toEqual([
       {
         id: 'one',
-        displayName: [{ _value: 'One', lang: 'en' }],
+        displayName: [{ value: 'One', lang: 'en' }],
         icon: [{ src: 'a' }, { src: 'b' }],
-        url: [{ _value: 'u', system: 's' }],
+        url: [{ value: 'u', system: 's' }],
       },
     ]);
   });
@@ -415,8 +410,8 @@ describe('Elements that are not written the usual way', () => {
 
     expect(parsed.programmes?.[0]).toMatchObject({
       date: new Date('2021-01-01T00:00:00.000Z'),
-      length: { _value: 5, units: 'minutes' },
-      desc: [{ _value: 'D' }],
+      length: { value: 5, units: 'minutes' },
+      desc: [{ value: 'D' }],
     });
   });
 
@@ -430,7 +425,7 @@ describe('Elements that are not written the usual way', () => {
         start: new Date('2022-03-31T18:00:00.000Z'),
         stop: new Date('2022-01-01T00:00:00.000Z'),
         channel: 'a',
-        title: [{ _value: 'T', lang: 'en' }],
+        title: [{ value: 'T', lang: 'en' }],
         icon: [{ src: 'a', width: 10 }],
         video: { present: true, colour: false },
       },
@@ -452,7 +447,7 @@ describe('Elements that are not written the usual way', () => {
     const parsed = parseXmltv(programme('<title/><title></title ><desc lang="en"/><url></url><icon/>'));
 
     expect(parsed.programmes?.[0]).toMatchObject({
-      title: [{ _value: 'T' }, {}, {}],
+      title: [{ value: 'T' }, {}, {}],
       desc: [{ lang: 'en' }],
       url: [{}],
       icon: [{}],
@@ -487,17 +482,17 @@ describe('Elements that are not written the usual way', () => {
     );
 
     expect(parsed.programmes?.[0].credits?.actor).toEqual([
-      { _value: 'A', guest: true },
-      { _value: 'B', guest: false },
-      { _value: 'C', guest: true },
-      { _value: 'D', guest: '' },
-      { _value: 'E', guest: false },
+      { value: 'A', guest: true },
+      { value: 'B', guest: false },
+      { value: 'C', guest: true },
+      { value: 'D', guest: '' },
+      { value: 'E', guest: false },
     ]);
     expect(parsed.programmes?.[0].icon).toEqual([
       { width: 640, height: 600 },
       { width: '', height: 1234567890 },
     ]);
-    expect(parsed.programmes?.[0].image).toEqual([{ _value: 'i', size: NaN }]);
+    expect(parsed.programmes?.[0].image).toEqual([{ value: 'i', size: NaN }]);
   });
 
   test('reads people with attributes, children and in any order', () => {
@@ -508,8 +503,8 @@ describe('Elements that are not written the usual way', () => {
     );
 
     expect(parsed.programmes?.[0].credits).toEqual({
-      actor: [{ _value: 'A', role: 'R', guest: true, image: [{ _value: 'i', type: 'person' }] }, { _value: 'B' }, {}],
-      director: [{ _value: 'D' }],
+      actor: [{ value: 'A', role: 'R', guest: true, image: [{ value: 'i', type: 'person' }] }, { value: 'B' }, {}],
+      director: [{ value: 'D' }],
     });
   });
 
@@ -585,7 +580,7 @@ describe('Values that are converted in place', () => {
   ])('reads guest="%s" on a person as false', (guest, expected) => {
     const parsed = parseXmltv(programme(`<credits><actor guest="${guest}">A</actor></credits>`));
 
-    expect(parsed.programmes?.[0].credits?.actor).toEqual([{ guest: expected, _value: 'A' }]);
+    expect(parsed.programmes?.[0].credits?.actor).toEqual([{ guest: expected, value: 'A' }]);
   });
 
   test('reads guest after a line break, where the usual reader does not apply', () => {
@@ -594,8 +589,8 @@ describe('Values that are converted in place', () => {
     );
 
     expect(parsed.programmes?.[0].credits?.actor).toEqual([
-      { guest: true, _value: 'A' },
-      { guest: true, _value: 'B' },
+      { guest: true, value: 'A' },
+      { guest: true, value: 'B' },
     ]);
   });
 
@@ -708,20 +703,15 @@ describe('The shape of the result', () => {
       ),
     );
 
-    expect(parsed.programmes?.[0].category).toEqual([
-      { _value: 'a' },
-      { _value: 'b' },
-      { _value: 'c' },
-      { _value: 'd' },
-    ]);
-    expect(parsed.programmes?.[0].keyword).toEqual([{ _value: 'k' }, { _value: 'l' }]);
+    expect(parsed.programmes?.[0].category).toEqual([{ value: 'a' }, { value: 'b' }, { value: 'c' }, { value: 'd' }]);
+    expect(parsed.programmes?.[0].keyword).toEqual([{ value: 'k' }, { value: 'l' }]);
   });
 
   test('stores one, two, three and more repeated elements as arrays of that length', () => {
     for (const count of [1, 2, 3, 4, 40]) {
       const parsed = parseXmltv(programme('<keyword>k</keyword>'.repeat(count)));
 
-      expect(parsed.programmes?.[0].keyword).toEqual(new Array(count).fill({ _value: 'k' }));
+      expect(parsed.programmes?.[0].keyword).toEqual(new Array(count).fill({ value: 'k' }));
     }
   });
 
@@ -756,19 +746,14 @@ describe('The shape of the result', () => {
       'country',
       'extra',
     ]);
-    expect(parsed.programmes?.[0].keyword).toEqual([
-      { _value: 'a' },
-      { _value: 'b' },
-      { _value: 'c' },
-      { _value: 'd' },
-    ]);
+    expect(parsed.programmes?.[0].keyword).toEqual([{ value: 'a' }, { value: 'b' }, { value: 'c' }, { value: 'd' }]);
   });
 
   test('puts the default system of an episode-num after its text', () => {
     const parsed = parseXmltv(programme('<episode-num>S1E2</episode-num><episode-num system="x">1</episode-num>'));
 
     expect(JSON.stringify(parsed.programmes?.[0].episodeNum)).toBe(
-      '[{"_value":"S1E2","system":"onscreen"},{"system":"x","_value":"1"}]',
+      '[{"value":"S1E2","system":"onscreen"},{"system":"x","value":"1"}]',
     );
   });
 
@@ -781,31 +766,31 @@ describe('The shape of the result', () => {
     const extra = parsed.programmes?.[0].extra;
 
     expect(Array.isArray(title)).toBe(true);
-    expect(title).toStrictEqual([{ _value: 'T' }]);
+    expect(title).toStrictEqual([{ value: 'T' }]);
     expect(Object.getPrototypeOf(title?.[0])).toBe(Object.prototype);
     expect(title?.[0].constructor).toBe(Object);
-    expect(url).toStrictEqual([{ system: 's', _value: 'u' }]);
+    expect(url).toStrictEqual([{ system: 's', value: 'u' }]);
     expect(Object.getPrototypeOf(url?.[0])).toBe(Object.prototype);
     expect(extra).toStrictEqual([{ name: 'lcn', children: [{ name: 'part' }] }]);
     expect(Object.getPrototypeOf(extra?.[0])).toBe(Object.prototype);
-    expect(parsed.programmes?.[0].length).toStrictEqual({ units: 'minutes', _value: 5 });
-    expect(JSON.stringify(parsed.programmes?.[0].desc)).toBe('[{"lang":"en","_value":"D"}]');
+    expect(parsed.programmes?.[0].length).toStrictEqual({ units: 'minutes', value: 5 });
+    expect(JSON.stringify(parsed.programmes?.[0].desc)).toBe('[{"lang":"en","value":"D"}]');
   });
 
   test('reads a text element that holds more than text', () => {
     const titles = (inner: string) =>
       parseXmltv(`<tv><programme channel="a"><title>${inner}</title></programme></tv>`).programmes?.[0].title;
 
-    expect(titles('  spaced  ')).toEqual([{ _value: 'spaced' }]);
-    expect(titles('a<!-- note -->b')).toEqual([{ _value: 'a' }]);
-    expect(titles('<![CDATA[<raw>]]>')).toEqual([{ _value: '<raw>' }]);
-    expect(titles('a<b>c</b>')).toEqual([{ _value: 'a' }]);
+    expect(titles('  spaced  ')).toEqual([{ value: 'spaced' }]);
+    expect(titles('a<!-- note -->b')).toEqual([{ value: 'a' }]);
+    expect(titles('<![CDATA[<raw>]]>')).toEqual([{ value: '<raw>' }]);
+    expect(titles('a<b>c</b>')).toEqual([{ value: 'a' }]);
     expect(titles('a long title that is more than a few characters &amp; has an entity')).toEqual([
-      { _value: 'a long title that is more than a few characters & has an entity' },
+      { value: 'a long title that is more than a few characters & has an entity' },
     ]);
     expect(titles('')).toEqual([{}]);
     expect(parseXmltv('<tv><programme channel="a"><title>a</title ></programme></tv>').programmes?.[0].title).toEqual([
-      { _value: 'a' },
+      { value: 'a' },
     ]);
   });
 });
@@ -826,7 +811,7 @@ describe('Characters and the end of the input', () => {
     const xml = '<tv><channel id="\ud800x"><display-name lang="м">é \u{1f600} \udfff</display-name></channel></tv>';
 
     expect(parseXmltv(xml)).toEqual({
-      channels: [{ id: '\ud800x', displayName: [{ lang: 'м', _value: 'é \u{1f600} \udfff' }] }],
+      channels: [{ id: '\ud800x', displayName: [{ lang: 'м', value: 'é \u{1f600} \udfff' }] }],
     });
   });
 
@@ -834,7 +819,7 @@ describe('Characters and the end of the input', () => {
     // U+013C, U+0122 and U+0126 end in the bytes of `<`, `"` and `&`
     const parsed = parseXmltv('<tv><channel id="aĢb"><display-name>xļyĦz \u{1F4FA}</display-name></channel></tv>');
 
-    expect(parsed.channels).toEqual([{ id: 'aĢb', displayName: [{ _value: 'xļyĦz \u{1F4FA}' }] }]);
+    expect(parsed.channels).toEqual([{ id: 'aĢb', displayName: [{ value: 'xļyĦz \u{1F4FA}' }] }]);
   });
 });
 

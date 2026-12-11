@@ -158,6 +158,10 @@ function flatten(text: string): void {
   flattenCheck = (flattenCheck + text.charCodeAt(0)) & 0xffff;
 }
 
+function hasOldValueKey(element: unknown): boolean {
+  return typeof element === 'object' && element !== null && '_value' in element;
+}
+
 /**
  * The writer reads fixed fields and does not look at the shape of each value, so a
  * value of the wrong type would be written as text such as "undefined". These checks
@@ -165,8 +169,11 @@ function flatten(text: string): void {
  *
  * An error inside a channel or programme is caught by `writeItems`, which leaves that
  * item out. An error anywhere else stops the write.
+ *
+ * Pass `element` when checking its `value`, so that an object written for version 1,
+ * where the key was `_value`, gets a message that names the new key.
  */
-function invalid(name: string, expected: string, value: unknown): never {
+function invalid(name: string, expected: string, value: unknown, element?: unknown): never {
   const field = name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
   const got =
     value === null
@@ -177,7 +184,8 @@ function invalid(name: string, expected: string, value: unknown): never {
           ? 'an invalid Date'
           : typeof value;
 
-  const problem = `${field} must be ${expected}, got ${got}`;
+  const renamed = value === undefined && hasOldValueKey(element) ? ' (_value was renamed to value)' : '';
+  const problem = `${field} must be ${expected}, got ${got}${renamed}`;
 
   throw new TypeError(insideItem ? problem : `Cannot write tv: ${problem}`);
 }
@@ -833,7 +841,7 @@ function writeExtraElement(element: XmltvExtraElement): void {
   }
 
   const children = element.children;
-  const value = element._value;
+  const value = element.value;
   if (value === undefined && children === undefined) {
     addMarkup(attributes !== undefined ? EMPTY_TAG_END : names.empty);
     return;
@@ -875,7 +883,7 @@ function writeExtraElements(list: XmltvExtraElement[] | undefined): void {
 function writeTextElement(
   tag: Tag,
   attribute: string | number | undefined,
-  element: XmltvExtraAttributes & { _value?: string },
+  element: XmltvExtraAttributes & { value?: string },
 ): void {
   startLine();
   if (
@@ -891,9 +899,9 @@ function writeTextElement(
     addOpenTag(tag.opensWithAttribute, attribute);
   }
 
-  const value = element._value;
+  const value = element.value;
   if (typeof value !== 'string') {
-    invalid(tag.name + '._value', 'a string', value);
+    invalid(tag.name + '.value', 'a string', value, element);
   }
   writeValue(escapeText(value));
   addMarkup(tag.close);
@@ -1022,9 +1030,9 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
       );
     }
 
-    const value = image._value;
+    const value = image.value;
     if (typeof value !== 'string') {
-      invalid('image._value', 'a string', value);
+      invalid('image.value', 'a string', value, image);
     }
     writeValue(escapeText(value));
     addMarkup(IMAGE_CLOSE);
@@ -1074,9 +1082,9 @@ function writePeople(tag: Tag, list: XmltvPerson[] | undefined): void {
       }
     }
 
-    const value = person._value;
+    const value = person.value;
     if (typeof value !== 'string') {
-      invalid(tag.name + '._value', 'a string', value);
+      invalid(tag.name + '.value', 'a string', value, person);
     }
     writeValue(escapeText(value));
     writeImages(person.image);
@@ -1328,12 +1336,12 @@ function writeProgramme(value: XmltvProgramme): void {
   if (length !== undefined) {
     isObject('length', length);
     const units = length.units;
-    const amount = length._value;
+    const amount = length.value;
     if (typeof units !== 'string') {
       invalid('length.units', 'a string', units);
     }
     if (typeof amount !== 'number') {
-      invalid('length._value', 'a number', amount);
+      invalid('length.value', 'a number', amount, length);
     }
     startLine();
     if (writeExtensions && length.extraAttributes !== undefined) {
@@ -1369,9 +1377,12 @@ function writeProgramme(value: XmltvProgramme): void {
         addOpenTag(EPISODE_NUM_OPENS, system);
       }
 
-      const episodeValue = episode._value ?? '';
+      let episodeValue = episode.value;
       if (typeof episodeValue !== 'string') {
-        invalid('episode-num._value', 'a string', episodeValue);
+        if (episodeValue !== undefined || hasOldValueKey(episode)) {
+          invalid('episode-num.value', 'a string', episodeValue, episode);
+        }
+        episodeValue = '';
       }
       writeValue(escapeText(episodeValue));
       addMarkup(EPISODE_NUM_CLOSE);
@@ -1498,9 +1509,9 @@ function writeProgramme(value: XmltvProgramme): void {
         );
       }
 
-      const reviewValue = review._value;
+      const reviewValue = review.value;
       if (typeof reviewValue !== 'string') {
-        invalid('review._value', 'a string', reviewValue);
+        invalid('review.value', 'a string', reviewValue, review);
       }
       writeValue(escapeText(reviewValue));
       addMarkup(REVIEW_CLOSE);

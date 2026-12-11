@@ -38,7 +38,7 @@ describe('Parses a XMLTV file', () => {
     const parsed = parseXmltv(fileWithOnlyChannelData);
 
     expect(parsed).toEqual({
-      channels: [{ displayName: [{ _value: 'Channel 1' }], id: '1' }],
+      channels: [{ displayName: [{ value: 'Channel 1' }], id: '1' }],
     });
   });
 });

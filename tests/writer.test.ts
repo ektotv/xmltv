@@ -24,7 +24,7 @@ describe('Writing', () => {
   test('encodes reserved characters in text and attribute values', () => {
     const xml = writeXmltv({
       sourceInfoName: 'the "best" guide & more',
-      channels: [{ id: 'a<b', displayName: [{ _value: '1 < 2 & 3 > 2 "quoted"' }] }],
+      channels: [{ id: 'a<b', displayName: [{ value: '1 < 2 & 3 > 2 "quoted"' }] }],
     });
 
     expect(xml).toEqual(
@@ -43,17 +43,17 @@ describe('Writing', () => {
     const xml = writeXmltv({
       programmes: [
         {
-          image: [{ _value: 'a.jpg' }],
+          image: [{ value: 'a.jpg' }],
           new: true,
           date: new Date('2021-06-01T00:00:00Z'),
-          desc: [{ _value: 'D' }],
-          title: [{ _value: 'T' }],
+          desc: [{ value: 'D' }],
+          title: [{ value: 'T' }],
           channel: '1',
           stop: new Date('2022-03-31T19:00:00.000Z'),
           start,
         },
       ],
-      channels: [{ url: [{ _value: 'u' }], displayName: [{ _value: 'One' }], id: '1' }],
+      channels: [{ url: [{ value: 'u' }], displayName: [{ value: 'One' }], id: '1' }],
       generatorInfoName: 'g',
     });
 
@@ -72,7 +72,7 @@ describe('Writing', () => {
         {
           start,
           channel: 'a',
-          title: [{ _value: 'T' }],
+          title: [{ value: 'T' }],
           icon: [{ src: 'a.png', width: 10 }],
           previouslyShown: { start, channel: 'b' },
           new: true,
@@ -86,14 +86,14 @@ describe('Writing', () => {
   });
 
   test('writes true as an empty premiere or last-chance, and a text with its language', () => {
-    const programme = { start, channel: 'a', title: [{ _value: 'T' }] };
+    const programme = { start, channel: 'a', title: [{ value: 'T' }] };
 
     expect(writeXmltv({ programmes: [{ ...programme, premiere: true, lastChance: true }] })).toContain(
       '<premiere></premiere><last-chance></last-chance>',
     );
     expect(
       writeXmltv({
-        programmes: [{ ...programme, premiere: { _value: 'First', lang: 'en' }, lastChance: { _value: 'Last' } }],
+        programmes: [{ ...programme, premiere: { value: 'First', lang: 'en' }, lastChance: { value: 'Last' } }],
       }),
     ).toContain('<premiere lang="en">First</premiere><last-chance>Last</last-chance>');
   });
@@ -104,7 +104,7 @@ describe('Writing', () => {
         {
           start,
           channel: 'a',
-          title: [{ _value: 'T' }],
+          title: [{ value: 'T' }],
           video: { present: true, colour: false, aspect: '16:9' },
           audio: { present: false, stereo: 'stereo' },
           premiere: false,
@@ -125,7 +125,7 @@ describe('Writing', () => {
 
   test('gives an episode-num without a system the DTD default of onscreen', () => {
     const xml = writeXmltv({
-      programmes: [{ start, channel: 'a', title: [{ _value: 'T' }], episodeNum: [{ _value: 'S01E01' }] }],
+      programmes: [{ start, channel: 'a', title: [{ value: 'T' }], episodeNum: [{ value: 'S01E01' }] }],
     });
 
     expect(xml).toContain('<episode-num system="onscreen">S01E01</episode-num>');
@@ -137,25 +137,25 @@ describe('Writing', () => {
         {
           start,
           channel: 'a',
-          title: [{ _value: 'T' }],
+          title: [{ value: 'T' }],
           credits: {
-            guest: [{ _value: 'G' }],
+            guest: [{ value: 'G' }],
             actor: [
               {
-                _value: 'A',
+                value: 'A',
                 role: 'R',
                 guest: false,
-                image: [{ _value: 'a.jpg', type: 'person' }],
-                url: [{ _value: 'u', system: 's' }],
+                image: [{ value: 'a.jpg', type: 'person' }],
+                url: [{ value: 'u', system: 's' }],
               },
             ],
           },
-          length: { _value: 90, units: 'minutes' },
-          subtitles: [{ type: 'teletext', language: { _value: 'English', lang: 'en' } }, {}],
+          length: { value: 90, units: 'minutes' },
+          subtitles: [{ type: 'teletext', language: { value: 'English', lang: 'en' } }, {}],
           rating: [{ value: 'PG', system: 'BBFC', icon: [{ src: 'pg.png' }] }],
           starRating: [{ value: '4/5' }],
-          review: [{ _value: 'Good', type: 'text', source: 'S', reviewer: 'R', lang: 'en' }],
-          image: [{ _value: 'p.jpg', type: 'poster', size: 3, orient: 'P', system: 'tvdb' }],
+          review: [{ value: 'Good', type: 'text', source: 'S', reviewer: 'R', lang: 'en' }],
+          image: [{ value: 'p.jpg', type: 'poster', size: 3, orient: 'P', system: 'tvdb' }],
         },
       ],
     });
@@ -204,15 +204,15 @@ describe('Content that is not in the XMLTV DTD', () => {
         {
           start,
           channel: 'a',
-          title: [{ _value: 'T', extraAttributes }],
-          credits: { extraAttributes, director: [{ _value: 'D', image: [{ _value: 'i', extraAttributes }] }] },
-          length: { _value: 1, units: 'hours', extraAttributes },
+          title: [{ value: 'T', extraAttributes }],
+          credits: { extraAttributes, director: [{ value: 'D', image: [{ value: 'i', extraAttributes }] }] },
+          length: { value: 1, units: 'hours', extraAttributes },
           icon: [{ src: 's', extraAttributes }],
-          url: [{ _value: 'u', extraAttributes }],
-          episodeNum: [{ _value: 'e', system: 'onscreen', extraAttributes }],
+          url: [{ value: 'u', extraAttributes }],
+          episodeNum: [{ value: 'e', system: 'onscreen', extraAttributes }],
           previouslyShown: { extraAttributes },
           subtitles: [{ extraAttributes }],
-          review: [{ _value: 'r', type: 'text', extraAttributes }],
+          review: [{ value: 'r', type: 'text', extraAttributes }],
         },
       ],
     };
@@ -242,20 +242,20 @@ describe('Values of the wrong type', () => {
   });
 
   test('a single object in place of a list throws', () => {
-    expect(programme({ title: { _value: 'One object' } })).toThrow(
+    expect(programme({ title: { value: 'One object' } })).toThrow(
       'Skipped programmes[0]: title must be an array, got object',
     );
   });
 
   test('a list of strings in place of a list of text objects throws', () => {
     expect(programme({ title: ['Plain title'] })).toThrow(
-      'Skipped programmes[0]: title._value must be a string, got undefined',
+      'Skipped programmes[0]: title.value must be a string, got undefined',
     );
   });
 
   test('text that is not a string throws', () => {
-    expect(programme({ desc: [{ _value: 5 }] })).toThrow(
-      'Skipped programmes[0]: desc._value must be a string, got number',
+    expect(programme({ desc: [{ value: 5 }] })).toThrow(
+      'Skipped programmes[0]: desc.value must be a string, got number',
     );
   });
 
@@ -273,7 +273,7 @@ describe('Values of the wrong type', () => {
   });
 
   test('the error names the channel or programme by its position', () => {
-    const good = { id: 'a', displayName: [{ _value: 'A' }] };
+    const good = { id: 'a', displayName: [{ value: 'A' }] };
 
     expect(write({ channels: [good, { id: 'b', displayName: 'B' }] })).toThrow(
       'Skipped channels[1]: displayName must be an array, got string',
@@ -302,20 +302,20 @@ describe('Values of the wrong type', () => {
   test('nested values of the wrong type throw', () => {
     expect(programme({ credits: [] })).toThrow('credits must be an object, got an array');
     expect(programme({ credits: { actor: 'Ryan Lee' } })).toThrow('actor must be an array, got string');
-    expect(programme({ credits: { actor: [{ _value: 'Ryan Lee', guest: 'yes' }] } })).toThrow(
+    expect(programme({ credits: { actor: [{ value: 'Ryan Lee', guest: 'yes' }] } })).toThrow(
       'guest must be a boolean, got string',
     );
     expect(programme({ length: 60 })).toThrow('length must be an object, got number');
-    expect(programme({ length: { _value: '60', units: 'minutes' } })).toThrow('length._value must be a number');
-    expect(programme({ length: { _value: 60 } })).toThrow('length.units must be a string, got undefined');
+    expect(programme({ length: { value: '60', units: 'minutes' } })).toThrow('length.value must be a number');
+    expect(programme({ length: { value: 60 } })).toThrow('length.units must be a string, got undefined');
     expect(programme({ icon: { src: 'a.png' } })).toThrow('icon must be an array');
     expect(programme({ icon: [{ src: 'a.png', width: {} }] })).toThrow('width must be a string or a number');
     expect(programme({ url: 'https://example.com' })).toThrow('url must be an array');
-    expect(programme({ url: [{ _value: 1 }] })).toThrow('url._value must be a string');
+    expect(programme({ url: [{ value: 1 }] })).toThrow('url.value must be a string');
     expect(programme({ image: 'a.jpg' })).toThrow('image must be an array');
-    expect(programme({ image: [{}] })).toThrow('image._value must be a string');
+    expect(programme({ image: [{}] })).toThrow('image.value must be a string');
     expect(programme({ episodeNum: {} })).toThrow('episodeNum must be an array');
-    expect(programme({ episodeNum: [{ _value: 3 }] })).toThrow('episodeNum._value must be a string');
+    expect(programme({ episodeNum: [{ value: 3 }] })).toThrow('episodeNum.value must be a string');
     expect(programme({ video: true })).toThrow('video must be an object, got boolean');
     expect(programme({ video: { present: 'yes' } })).toThrow('present must be a boolean, got string');
     expect(programme({ audio: 'stereo' })).toThrow('audio must be an object');
@@ -327,16 +327,38 @@ describe('Values of the wrong type', () => {
     expect(programme({ rating: { value: 'PG' } })).toThrow('rating must be an array');
     expect(programme({ rating: [{ value: 12 }] })).toThrow('rating.value must be a string, got number');
     expect(programme({ review: 'Good' })).toThrow('review must be an array');
-    expect(programme({ review: [{ type: 'text' }] })).toThrow('review._value must be a string');
-    expect(programme({ language: 'English' })).toThrow('language._value must be a string');
+    expect(programme({ review: [{ type: 'text' }] })).toThrow('review.value must be a string');
+    expect(programme({ language: 'English' })).toThrow('language.value must be a string');
+  });
+
+  test('an object that still uses the version 1 key _value is told about the rename', () => {
+    const renamed = 'must be a string, got undefined (_value was renamed to value)';
+
+    expect(programme({ title: [{ _value: 'T' }] })).toThrow(`title.value ${renamed}`);
+    expect(programme({ url: [{ _value: 'u' }] })).toThrow(`url.value ${renamed}`);
+    expect(programme({ image: [{ _value: 'i' }] })).toThrow(`image.value ${renamed}`);
+    expect(programme({ credits: { actor: [{ _value: 'A' }] } })).toThrow(`actor.value ${renamed}`);
+    expect(programme({ review: [{ _value: 'r', type: 'text' }] })).toThrow(`review.value ${renamed}`);
+    expect(programme({ episodeNum: [{ _value: 'e' }] })).toThrow(`episodeNum.value ${renamed}`);
+    expect(programme({ length: { _value: 60, units: 'minutes' } })).toThrow(
+      'length.value must be a number, got undefined (_value was renamed to value)',
+    );
+  });
+
+  test('an episode number may still have no value', () => {
+    expect(
+      writeXmltv({
+        programmes: [{ start, channel: 'a', title: [{ value: 'T' }], episodeNum: [{ system: 'onscreen' }] }],
+      }),
+    ).toContain('<episode-num system="onscreen"></episode-num>');
   });
 });
 
 describe('Skipping channels and programmes that cannot be written', () => {
-  const good = (channel: string) => ({ start, channel, title: [{ _value: 'T' }] });
+  const good = (channel: string) => ({ start, channel, title: [{ value: 'T' }] });
   const bad = (channel: string) => ({ start, channel, title: 'Plain title' });
   const guide = (programmes: object[]) =>
-    ({ channels: [{ id: 'a', displayName: [{ _value: 'A' }] }], programmes }) as Xmltv;
+    ({ channels: [{ id: 'a', displayName: [{ value: 'A' }] }], programmes }) as Xmltv;
 
   function collect(xmltv: Xmltv, invalidBatch?: number) {
     const calls: XmltvWriteProblem[][] = [];
@@ -346,19 +368,19 @@ describe('Skipping channels and programmes that cannot be written', () => {
   }
 
   test('an invalid item is left out whole and the rest is written', () => {
-    const { xml, calls } = collect(guide([good('one'), { ...good('two'), desc: [{ _value: 5 }] }, good('three')]));
+    const { xml, calls } = collect(guide([good('one'), { ...good('two'), desc: [{ value: 5 }] }, good('three')]));
 
     expect(parseXmltv(xml).programmes?.map((programme) => programme.channel)).toEqual(['one', 'three']);
     expect(xml).not.toContain('two');
     expect(calls).toEqual([
-      [{ section: 'programmes', index: 1, message: 'Skipped programmes[1]: desc._value must be a string, got number' }],
+      [{ section: 'programmes', index: 1, message: 'Skipped programmes[1]: desc.value must be a string, got number' }],
     ]);
   });
 
   test('an invalid channel is left out and reported', () => {
     const { xml, calls } = collect({
       channels: [
-        { id: 'a', displayName: [{ _value: 'A' }] },
+        { id: 'a', displayName: [{ value: 'A' }] },
         { id: 'b' as never, displayName: 'B' as never },
       ],
     });
@@ -480,7 +502,7 @@ describe('Timestamps', () => {
     const xml = writeXmltv({
       date,
       programmes: [
-        { start: date, stop: date, channel: 'a', title: [{ _value: 'T' }], date, previouslyShown: { start: date } },
+        { start: date, stop: date, channel: 'a', title: [{ value: 'T' }], date, previouslyShown: { start: date } },
       ],
     });
 
@@ -493,7 +515,7 @@ describe('Timestamps', () => {
   test('many days in one guide are each written with their own date', () => {
     const programmes: XmltvProgramme[] = [];
     for (let day = 0; day < 200; day++) {
-      programmes.push({ start: new Date(Date.UTC(2020, 0, 1 + day, 6, 30)), channel: 'a', title: [{ _value: 'T' }] });
+      programmes.push({ start: new Date(Date.UTC(2020, 0, 1 + day, 6, 30)), channel: 'a', title: [{ value: 'T' }] });
     }
     const xml = writeXmltv({ programmes });
 
@@ -511,8 +533,8 @@ describe('Markup that repeats', () => {
         start,
         channel: 'a',
         title: [
-          { _value: 'T', lang },
-          { _value: 'U', lang },
+          { value: 'T', lang },
+          { value: 'U', lang },
         ],
       })),
     });
@@ -539,11 +561,11 @@ describe('Markup that repeats', () => {
         start,
         channel: 'a',
         extraAttributes: { [name]: 'a<b', id: '1' },
-        title: [{ _value: 'T', extraAttributes: { [name]: '2' } }],
+        title: [{ value: 'T', extraAttributes: { [name]: '2' } }],
         extra: [
           { name },
           { name, attributes: { [name]: '"' } },
-          { name, _value: 'a&b', children: [{ name: 'part', attributes: { n: '1' }, _value: 'c' }] },
+          { name, value: 'a&b', children: [{ name: 'part', attributes: { n: '1' }, value: 'c' }] },
         ],
       })),
     });
@@ -563,12 +585,12 @@ describe('Markup that repeats', () => {
   });
 
   test('a number and a string with the same digits are both written', () => {
-    const image = (size: unknown) => ({ _value: 'a.jpg', size }) as never;
+    const image = (size: unknown) => ({ value: 'a.jpg', size }) as never;
     const xml = writeXmltv({
       programmes: [3, '3', 3, 2, '2', 3].map((size) => ({
         start,
         channel: 'a',
-        title: [{ _value: 'T' }],
+        title: [{ value: 'T' }],
         icon: [{ src: 's', width: size as never }],
         image: [image(size)],
       })),
@@ -580,7 +602,7 @@ describe('Markup that repeats', () => {
   });
 
   test('an element with extra attributes does not change how the next one is written', () => {
-    const title = { _value: 'T', lang: 'en' };
+    const title = { value: 'T', lang: 'en' };
     const xml = writeXmltv({
       programmes: [
         { start, channel: 'a', title: [title] },
@@ -600,8 +622,8 @@ describe('Markup that repeats', () => {
   });
 
   test('a value of the wrong type is reported every time it is written', () => {
-    const bad = { start, channel: 'a', title: [{ _value: 'T' }], image: [{ _value: 'a.jpg', size: {} }] } as never;
-    const good = { start, channel: 'a', title: [{ _value: 'T' }], image: [{ _value: 'a.jpg', size: 3 }] } as never;
+    const bad = { start, channel: 'a', title: [{ value: 'T' }], image: [{ value: 'a.jpg', size: {} }] } as never;
+    const good = { start, channel: 'a', title: [{ value: 'T' }], image: [{ value: 'a.jpg', size: 3 }] } as never;
     const calls: XmltvWriteProblem[][] = [];
     const xml = writeXmltv({ programmes: [bad, good, bad, good] }, { onInvalid: (problems) => calls.push(problems) });
 
@@ -675,24 +697,24 @@ describe('Writing each element on its own line', () => {
   const indentedHeader = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd">\n';
   const document: Xmltv = {
     sourceInfoName: 'test',
-    channels: [{ id: 'a', displayName: [{ _value: 'A', lang: 'en' }], icon: [{ src: 'a.png' }] }],
+    channels: [{ id: 'a', displayName: [{ value: 'A', lang: 'en' }], icon: [{ src: 'a.png' }] }],
     programmes: [
       {
         start,
         channel: 'a',
-        title: [{ _value: 'News & weather', lang: 'en' }],
-        credits: { actor: [{ _value: 'Ann', role: 'Host', image: [{ _value: 'ann.jpg' }] }] },
+        title: [{ value: 'News & weather', lang: 'en' }],
+        credits: { actor: [{ value: 'Ann', role: 'Host', image: [{ value: 'ann.jpg' }] }] },
         date: start,
-        length: { _value: 30, units: 'minutes' },
+        length: { value: 30, units: 'minutes' },
         video: { present: true, aspect: '16:9' },
         audio: { stereo: 'stereo' },
         previouslyShown: { channel: 'b' },
         premiere: true,
         new: true,
-        subtitles: [{ type: 'teletext', language: { _value: 'English' } }, { type: 'onscreen' }],
+        subtitles: [{ type: 'teletext', language: { value: 'English' } }, { type: 'onscreen' }],
         rating: [{ value: 'PG', system: 'BBFC', icon: [{ src: 'pg.png' }] }],
         extra: [
-          { name: 'x-list', children: [{ name: 'x-item', _value: 'one', children: [{ name: 'x-part' }] }] },
+          { name: 'x-list', children: [{ name: 'x-item', value: 'one', children: [{ name: 'x-part' }] }] },
           { name: 'x-empty' },
         ],
       },
@@ -776,8 +798,8 @@ describe('Writing each element on its own line', () => {
           {
             start,
             channel: 'a',
-            title: [{ _value: 'T' }],
-            video: { present: true, extraAttributes: { x: '1' }, extra: [{ name: 'x-codec', _value: 'h264' }] },
+            title: [{ value: 'T' }],
+            video: { present: true, extraAttributes: { x: '1' }, extra: [{ name: 'x-codec', value: 'h264' }] },
             audio: { extra: [{ name: 'x-codec' }] },
           },
         ],
@@ -806,8 +828,8 @@ describe('Writing each element on its own line', () => {
   });
 
   test('a skipped item leaves no line behind', () => {
-    const programme = (channel: string) => ({ start, channel, title: [{ _value: 'T' }] });
-    const broken = { start, channel: 'b', title: [{ _value: 'T' }], credits: { actor: 'Ann' } } as never;
+    const programme = (channel: string) => ({ start, channel, title: [{ value: 'T' }] });
+    const broken = { start, channel: 'b', title: [{ value: 'T' }], credits: { actor: 'Ann' } } as never;
     const onInvalid = vi.fn();
     const xml = writeXmltv({ programmes: [programme('a'), broken, programme('c')] }, { indent: '  ', onInvalid });
 
@@ -825,7 +847,7 @@ describe('Writing each element on its own line', () => {
   });
 
   test('onInvalid can write with another indent', () => {
-    const programme = (channel: string) => ({ start, channel, title: [{ _value: 'T' }], video: { present: true } });
+    const programme = (channel: string) => ({ start, channel, title: [{ value: 'T' }], video: { present: true } });
     const guideToWrite = { programmes: [programme('a'), { ...programme('b'), title: 'T' } as never, programme('c')] };
     let inner = '';
     const xml = writeXmltv(guideToWrite, {

@@ -6,8 +6,8 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
     {
       "displayName": [
         {
-          "_value": "Channel One",
           "lang": "en",
+          "value": "Channel One",
         },
       ],
       "icon": [
@@ -20,19 +20,19 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "id": "channel_one",
       "url": [
         {
-          "_value": "https://example.com/channel_one",
           "system": "example",
+          "value": "https://example.com/channel_one",
         },
         {
-          "_value": "https://example.com/channel_one_alternate",
           "system": "other_system",
+          "value": "https://example.com/channel_one_alternate",
         },
       ],
     },
     {
       "displayName": [
         {
-          "_value": "Channel Two: Minimum valid channel",
+          "value": "Channel Two: Minimum valid channel",
         },
       ],
       "id": "channel_two",
@@ -49,112 +49,112 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       },
       "category": [
         {
-          "_value": "Crime",
           "lang": "en",
+          "value": "Crime",
         },
         {
-          "_value": "Drama",
           "lang": "en",
+          "value": "Drama",
         },
       ],
       "channel": "channel_one",
       "clumpidx": "0/1",
       "country": [
         {
-          "_value": "US",
+          "value": "US",
         },
       ],
       "credits": {
         "actor": [
           {
-            "_value": "David Thompson",
             "role": "Walter Johnson",
+            "value": "David Thompson",
           },
           {
-            "_value": "Ryan Lee",
             "guest": true,
             "image": [
               {
-                "_value": "https://www.example.com/xxx.jpg",
                 "type": "person",
+                "value": "https://www.example.com/xxx.jpg",
               },
             ],
             "role": "Karl James",
             "url": [
               {
-                "_value": "https://www.example.com/person/204",
                 "system": "moviedb",
+                "value": "https://www.example.com/person/204",
               },
             ],
+            "value": "Ryan Lee",
           },
         ],
         "adapter": [
           {
-            "_value": "William Brown",
+            "value": "William Brown",
           },
         ],
         "commentator": [
           {
-            "_value": "James Wilson",
+            "value": "James Wilson",
           },
         ],
         "composer": [
           {
-            "_value": "Max Wright",
+            "value": "Max Wright",
           },
         ],
         "director": [
           {
-            "_value": "Samuel Jones",
+            "value": "Samuel Jones",
           },
         ],
         "editor": [
           {
-            "_value": "Nora Peterson",
+            "value": "Nora Peterson",
           },
         ],
         "guest": [
           {
-            "_value": "Lucas Martin",
+            "value": "Lucas Martin",
           },
           {
-            "_value": "Emily Parker",
+            "value": "Emily Parker",
           },
           {
-            "_value": "Oliver Nelson",
+            "value": "Oliver Nelson",
           },
         ],
         "presenter": [
           {
-            "_value": "Amanda Johnson",
+            "value": "Amanda Johnson",
           },
         ],
         "producer": [
           {
-            "_value": "Emily Davis",
+            "value": "Emily Davis",
           },
         ],
         "writer": [
           {
-            "_value": "Samuel Jones",
+            "value": "Samuel Jones",
           },
         ],
       },
       "date": 2022-04-01T00:00:00.000Z,
       "desc": [
         {
-          "_value": "This programme entry showcases all possible features of the DTD",
           "lang": "en",
+          "value": "This programme entry showcases all possible features of the DTD",
         },
       ],
       "episodeNum": [
         {
-          "_value": "S01E01",
           "system": "onscreen",
+          "value": "S01E01",
         },
         {
-          "_value": "1.1.",
           "system": "xmltv_ns",
+          "value": "1.1.",
         },
       ],
       "icon": [
@@ -166,49 +166,49 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       ],
       "image": [
         {
-          "_value": "https://tvdb.com/programme_one_poster_1.jpg",
           "orient": "P",
           "size": 1,
           "system": "tvdb",
           "type": "poster",
+          "value": "https://tvdb.com/programme_one_poster_1.jpg",
         },
         {
-          "_value": "https://tvdb.com/programme_one_backdrop_3.jpg",
           "orient": "L",
           "size": 3,
           "system": "tvdb",
           "type": "backdrop",
+          "value": "https://tvdb.com/programme_one_backdrop_3.jpg",
         },
       ],
       "keyword": [
         {
-          "_value": "methamphetamine",
           "lang": "en",
+          "value": "methamphetamine",
         },
         {
-          "_value": "cancer",
           "lang": "en",
+          "value": "cancer",
         },
       ],
       "language": {
-        "_value": "English",
+        "value": "English",
       },
       "lastChance": {
-        "_value": "Last time on this channel",
         "lang": "en",
+        "value": "Last time on this channel",
       },
       "length": {
-        "_value": 60,
         "units": "minutes",
+        "value": 60,
       },
       "new": true,
       "origLanguage": {
-        "_value": "French",
         "lang": "en",
+        "value": "French",
       },
       "pdcStart": 2022-03-31T18:00:00.000Z,
       "premiere": {
-        "_value": "First time on British TV",
+        "value": "First time on British TV",
       },
       "previouslyShown": {
         "channel": "channel_two",
@@ -227,18 +227,18 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       ],
       "review": [
         {
-          "_value": "This is a fantastic show!",
           "lang": "en",
           "reviewer": "Joe Bloggs",
           "source": "Rotten Tomatoes",
           "type": "text",
+          "value": "This is a fantastic show!",
         },
         {
-          "_value": "https://example.com/programme_one_review",
           "lang": "en",
           "reviewer": "Joe Bloggs",
           "source": "Rotten Tomatoes",
           "type": "url",
+          "value": "https://example.com/programme_one_review",
         },
       ],
       "showview": "12345",
@@ -257,38 +257,38 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "stop": 2022-03-31T19:00:00.000Z,
       "subTitle": [
         {
-          "_value": "Pilot",
           "lang": "en",
+          "value": "Pilot",
         },
       ],
       "subtitles": [
         {
           "language": {
-            "_value": "English",
+            "value": "English",
           },
           "type": "teletext",
         },
         {
           "language": {
-            "_value": "Spanish",
             "lang": "en",
+            "value": "Spanish",
           },
           "type": "onscreen",
         },
       ],
       "title": [
         {
-          "_value": "Programme One",
           "lang": "en",
+          "value": "Programme One",
         },
       ],
       "url": [
         {
-          "_value": "https://example.com/programme_one",
           "system": "tvdb",
+          "value": "https://example.com/programme_one",
         },
         {
-          "_value": "https://example.com/programme_one_2",
+          "value": "https://example.com/programme_one_2",
         },
       ],
       "video": {
@@ -305,7 +305,7 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "start": 2022-03-31T18:00:00.000Z,
       "title": [
         {
-          "_value": "Programme Two: The minimum valid programme",
+          "value": "Programme Two: The minimum valid programme",
         },
       ],
     },
@@ -314,15 +314,15 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "date": 2022-04-02T00:00:00.000Z,
       "desc": [
         {
-          "_value": "This programme entry showcases a programme with no credits",
           "lang": "en",
+          "value": "This programme entry showcases a programme with no credits",
         },
       ],
       "start": 2022-03-31T18:00:00.000Z,
       "stop": 2022-03-31T19:00:00.000Z,
       "title": [
         {
-          "_value": "Programme Three: YYYYMMDD",
+          "value": "Programme Three: YYYYMMDD",
         },
       ],
     },
@@ -331,15 +331,15 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "date": 2022-04-01T00:00:00.000Z,
       "desc": [
         {
-          "_value": "This programme entry showcases a programme with no credits",
           "lang": "en",
+          "value": "This programme entry showcases a programme with no credits",
         },
       ],
       "start": 2022-03-31T18:00:00.000Z,
       "stop": 2022-03-31T19:00:00.000Z,
       "title": [
         {
-          "_value": "Programme Four: YYYYMM",
+          "value": "Programme Four: YYYYMM",
         },
       ],
     },
@@ -348,15 +348,15 @@ exports[`Parses a XMLTV file > Fully parses to a JS object 1`] = `
       "date": 2022-01-01T00:00:00.000Z,
       "desc": [
         {
-          "_value": "This programme entry showcases a programme with no credits",
           "lang": "en",
+          "value": "This programme entry showcases a programme with no credits",
         },
       ],
       "start": 2022-03-31T18:00:00.000Z,
       "stop": 2022-03-31T19:00:00.000Z,
       "title": [
         {
-          "_value": "Programme Five: YYYY",
+          "value": "Programme Five: YYYY",
         },
       ],
     },

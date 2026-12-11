@@ -553,11 +553,11 @@ function parseExtra(name: string): XmltvExtraElement {
       fail(`Unexpected end of input (expected </${name}>)`, inputLength);
     }
 
-    if (tagStart > position && extra._value === undefined) {
+    if (tagStart > position && extra.value === undefined) {
       const text = input.substring(position, tagStart).trim();
 
       if (text !== '') {
-        extra._value = text.indexOf('&') === -1 ? text : decodeXmlEntities(text);
+        extra.value = text.indexOf('&') === -1 ? text : decodeXmlEntities(text);
       }
     }
 
@@ -571,8 +571,8 @@ function parseExtra(name: string): XmltvExtraElement {
     if (code === EXCLAMATION || code === QUESTION) {
       const cdata = skipSpecial(tagStart, code);
 
-      if (cdata !== undefined && extra._value === undefined) {
-        extra._value = cdata;
+      if (cdata !== undefined && extra.value === undefined) {
+        extra.value = cdata;
       }
 
       continue;
@@ -783,7 +783,7 @@ function finishElement(rule: TagRule, out: ParsedObject | null, text: string | u
       out = {};
     }
 
-    out._value = kind === LENGTH ? Number(text) : text;
+    out.value = kind === LENGTH ? Number(text) : text;
   } else if (out === null) {
     if (kind === FLAG_WHEN_EMPTY) {
       return true;
@@ -1244,7 +1244,7 @@ function readLength(rule: TagRule): unknown {
   }
 
   if (text !== undefined) {
-    out._value = Number(text);
+    out.value = Number(text);
   }
 
   return out;
@@ -1300,7 +1300,7 @@ function readImage(rule: TagRule): unknown {
   }
 
   if (text !== undefined) {
-    out._value = text;
+    out.value = text;
   }
 
   return out;
@@ -1330,7 +1330,7 @@ function readReview(rule: TagRule): unknown {
   }
 
   if (text !== undefined) {
-    out._value = text;
+    out.value = text;
   }
 
   return out;
@@ -1368,7 +1368,7 @@ function readPerson(rule: TagRule): unknown {
   }
 
   if (text !== undefined) {
-    out._value = text;
+    out.value = text;
   }
 
   return out;

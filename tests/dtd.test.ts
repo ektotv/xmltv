@@ -49,20 +49,20 @@ describe('XMLTV DTD', () => {
   test('an object built by hand in DTD order follows the DTD when written', () => {
     const xmltv: Xmltv = {
       generatorInfoName: 'Tom & Jerry generator',
-      channels: [{ id: 'one', displayName: [{ _value: 'One' }], icon: [{ src: 'one.png', width: 10, height: 10 }] }],
+      channels: [{ id: 'one', displayName: [{ value: 'One' }], icon: [{ src: 'one.png', width: 10, height: 10 }] }],
       programmes: [
         {
           start: new Date('2022-03-31T18:00:00.000Z'),
           channel: 'one',
-          title: [{ _value: 'A "quoted" title with <angle brackets> & more', lang: 'en' }],
-          credits: { actor: [{ _value: 'Ryan Lee', role: 'Karl', guest: true }], guest: [{ _value: 'Lucas Martin' }] },
+          title: [{ value: 'A "quoted" title with <angle brackets> & more', lang: 'en' }],
+          credits: { actor: [{ value: 'Ryan Lee', role: 'Karl', guest: true }], guest: [{ value: 'Lucas Martin' }] },
           date: new Date('2022-01-01T00:00:00.000Z'),
-          length: { _value: 60, units: 'minutes' },
-          country: [{ _value: 'US' }, { _value: 'GB', lang: 'en' }],
+          length: { value: 60, units: 'minutes' },
+          country: [{ value: 'US' }, { value: 'GB', lang: 'en' }],
           video: { present: true, colour: false },
           previouslyShown: { start: new Date('2022-03-30T18:00:00.000Z') },
           premiere: true,
-          lastChance: { _value: 'Last showing', lang: 'en' },
+          lastChance: { value: 'Last showing', lang: 'en' },
           new: true,
         },
       ],
@@ -86,15 +86,15 @@ describe('XMLTV DTD', () => {
       programmes: [
         {
           new: true,
-          image: [{ _value: 'a.jpg' }],
+          image: [{ value: 'a.jpg' }],
           rating: [{ value: 'PG' }],
           date: new Date('2022-01-01T00:00:00.000Z'),
-          title: [{ _value: 'T' }],
+          title: [{ value: 'T' }],
           channel: 'one',
           start: new Date('2022-03-31T18:00:00.000Z'),
         },
       ],
-      channels: [{ icon: [{ src: 'one.png' }], displayName: [{ _value: 'One' }], id: 'one' }],
+      channels: [{ icon: [{ src: 'one.png' }], displayName: [{ value: 'One' }], id: 'one' }],
     };
 
     expect(dtdError(writeXmltv(xmltv))).toBeNull();

@@ -178,7 +178,7 @@ const channels: XmltvChannel[] = xmltv.channels;
     {
       displayName: [
         {
-          _value: "Channel One",
+          value: "Channel One",
           lang: "en",
         },
       ],
@@ -192,11 +192,11 @@ const channels: XmltvChannel[] = xmltv.channels;
       id: "channel_one",
       url: [
         {
-          _value: "https://example.com/channel_one",
+          value: "https://example.com/channel_one",
           system: "example",
         },
         {
-          _value: "https://example.com/channel_one_alternate",
+          value: "https://example.com/channel_one_alternate",
           system: "other_system",
         },
       ],
@@ -204,7 +204,7 @@ const channels: XmltvChannel[] = xmltv.channels;
     {
       displayName: [
         {
-          _value: "Channel Two: Minimum valid channel",
+          value: "Channel Two: Minimum valid channel",
         },
       ],
       id: "channel_two",
@@ -221,11 +221,11 @@ const channels: XmltvChannel[] = xmltv.channels;
       },
       category: [
         {
-          _value: "Crime",
+          value: "Crime",
           lang: "en",
         },
         {
-          _value: "Drama",
+          value: "Drama",
           lang: "en",
         },
       ],
@@ -233,28 +233,28 @@ const channels: XmltvChannel[] = xmltv.channels;
       clumpidx: "0/1",
       country: [
         {
-          _value: "US",
+          value: "US",
         },
       ],
       credits: {
         actor: [
           {
-            _value: "David Thompson",
+            value: "David Thompson",
             role: "Walter Johnson",
           },
           {
-            _value: "Ryan Lee",
+            value: "Ryan Lee",
             guest: true,
             image: [
               {
-                _value: "https://www.example.com/xxx.jpg",
+                value: "https://www.example.com/xxx.jpg",
                 type: "person",
               },
             ],
             role: "Karl James",
             url: [
               {
-                _value: "https://www.example.com/person/204",
+                value: "https://www.example.com/person/204",
                 system: "moviedb",
               },
             ],
@@ -262,71 +262,71 @@ const channels: XmltvChannel[] = xmltv.channels;
         ],
         adapter: [
           {
-            _value: "William Brown",
+            value: "William Brown",
           },
         ],
         commentator: [
           {
-            _value: "James Wilson",
+            value: "James Wilson",
           },
         ],
         composer: [
           {
-            _value: "Max Wright",
+            value: "Max Wright",
           },
         ],
         director: [
           {
-            _value: "Samuel Jones",
+            value: "Samuel Jones",
           },
         ],
         editor: [
           {
-            _value: "Nora Peterson",
+            value: "Nora Peterson",
           },
         ],
         guest: [
           {
-            _value: "Lucas Martin",
+            value: "Lucas Martin",
           },
           {
-            _value: "Emily Parker",
+            value: "Emily Parker",
           },
           {
-            _value: "Oliver Nelson",
+            value: "Oliver Nelson",
           },
         ],
         presenter: [
           {
-            _value: "Amanda Johnson",
+            value: "Amanda Johnson",
           },
         ],
         producer: [
           {
-            _value: "Emily Davis",
+            value: "Emily Davis",
           },
         ],
         writer: [
           {
-            _value: "Samuel Jones",
+            value: "Samuel Jones",
           },
         ],
       },
       date: new Date("2022-04-01T00:00:00.000Z"),
       desc: [
         {
-          _value:
+          value:
             "This programme entry showcases all possible features of the DTD",
           lang: "en",
         },
       ],
       episodeNum: [
         {
-          _value: "S01E01",
+          value: "S01E01",
           system: "onscreen",
         },
         {
-          _value: "1.1.",
+          value: "1.1.",
           system: "xmltv_ns",
         },
       ],
@@ -339,14 +339,14 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       image: [
         {
-          _value: "https://tvdb.com/programme_one_poster_1.jpg",
+          value: "https://tvdb.com/programme_one_poster_1.jpg",
           orient: "P",
           size: 1,
           system: "tvdb",
           type: "poster",
         },
         {
-          _value: "https://tvdb.com/programme_one_backdrop_3.jpg",
+          value: "https://tvdb.com/programme_one_backdrop_3.jpg",
           orient: "L",
           size: 3,
           system: "tvdb",
@@ -355,33 +355,33 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       keyword: [
         {
-          _value: "methamphetamine",
+          value: "methamphetamine",
           lang: "en",
         },
         {
-          _value: "cancer",
+          value: "cancer",
           lang: "en",
         },
       ],
       language: {
-        _value: "English",
+        value: "English",
       },
       lastChance: {
-        _value: "Last time on this channel",
+        value: "Last time on this channel",
         lang: "en",
       },
       length: {
-        _value: 60,
+        value: 60,
         units: "minutes",
       },
       new: true,
       origLanguage: {
-        _value: "French",
+        value: "French",
         lang: "en",
       },
       pdcStart: new Date("2022-03-31T18:00:00.000Z"),
       premiere: {
-        _value: "First time on British TV",
+        value: "First time on British TV",
       },
       previouslyShown: {
         channel: "channel_two",
@@ -400,14 +400,14 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       review: [
         {
-          _value: "This is a fantastic show!",
+          value: "This is a fantastic show!",
           lang: "en",
           reviewer: "Joe Bloggs",
           source: "Rotten Tomatoes",
           type: "text",
         },
         {
-          _value: "https://example.com/programme_one_review",
+          value: "https://example.com/programme_one_review",
           lang: "en",
           reviewer: "Joe Bloggs",
           source: "Rotten Tomatoes",
@@ -430,20 +430,20 @@ const channels: XmltvChannel[] = xmltv.channels;
       stop: new Date("2022-03-31T19:00:00.000Z"),
       subTitle: [
         {
-          _value: "Pilot",
+          value: "Pilot",
           lang: "en",
         },
       ],
       subtitles: [
         {
           language: {
-            _value: "English",
+            value: "English",
           },
           type: "teletext",
         },
         {
           language: {
-            _value: "Spanish",
+            value: "Spanish",
             lang: "en",
           },
           type: "onscreen",
@@ -451,17 +451,17 @@ const channels: XmltvChannel[] = xmltv.channels;
       ],
       title: [
         {
-          _value: "Programme One",
+          value: "Programme One",
           lang: "en",
         },
       ],
       url: [
         {
-          _value: "https://example.com/programme_one",
+          value: "https://example.com/programme_one",
           system: "tvdb",
         },
         {
-          _value: "https://example.com/programme_one_2",
+          value: "https://example.com/programme_one_2",
         },
       ],
       video: {
@@ -478,7 +478,7 @@ const channels: XmltvChannel[] = xmltv.channels;
       start: new Date("2022-03-31T18:00:00.000Z"),
       title: [
         {
-          _value: "Programme Two: The minimum valid programme",
+          value: "Programme Two: The minimum valid programme",
         },
       ],
     },
@@ -514,10 +514,10 @@ const guide = parseXmltv(
 );
 
 console.log(guide.channels[0].extraAttributes); // { uniqueID: 'u1' }
-console.log(guide.channels[0].extra); // [{ name: 'lcn', _value: '5' }]
+console.log(guide.channels[0].extra); // [{ name: 'lcn', value: '5' }]
 ```
 
-An extra element can have `attributes`, a text `_value` and `children`, which are extra elements too.
+An extra element can have `attributes`, a text `value` and `children`, which are extra elements too.
 
 `extra` is kept on `tv`, `channel`, `programme`, `credits`, the people in the credits, `video`, `audio`, `subtitles`, `rating` and `star-rating`. Unknown children of other elements are dropped.
 

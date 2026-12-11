@@ -106,8 +106,8 @@ describe('The readers for the usual form and the general reader', () => {
 
     expect(programme?.start).toEqual(new Date('2022-03-31T17:00:00.000Z'));
     expect(programme?.title).toEqual([
-      { _value: 'title <text>', lang: 'lang & value' },
-      { _value: 'title <text>', lang: 'lang & value' },
+      { value: 'title <text>', lang: 'lang & value' },
+      { value: 'title <text>', lang: 'lang & value' },
     ]);
     expect(programme?.credits?.actor?.[1].guest).toBe(true);
     expect(programme?.video).toEqual({

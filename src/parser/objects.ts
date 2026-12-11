@@ -4,7 +4,7 @@ import type { XmltvExtraElement } from '../types.ts';
  * Makes the arrays and objects of the result.
  *
  * V8 remembers where in the code an array literal such as `[value]` or an object literal
- * such as `{ _value: text }` is. When most of the values made at one place are still in
+ * such as `{ value: text }` is. When most of the values made at one place are still in
  * use at a garbage collection, which is the case in the middle of a parse, V8 starts to
  * make them in the memory it keeps for long lived values. Collecting a parse result that
  * is no longer used is then several times slower for the rest of the process. A rest
@@ -37,29 +37,29 @@ function createPlainConstructor<Values extends unknown[], Result>(
   return setKeys as unknown as new (...values: Values) => Result;
 }
 
-// Makes `{ _value }`
+// Makes `{ value }`
 export const TextOnly = /* @__PURE__ */ createPlainConstructor(function (this: ParsedObject, value: string) {
-  this._value = value;
+  this.value = value;
 });
 
-// Makes `{ lang, _value }`
+// Makes `{ lang, value }`
 export const LangText = /* @__PURE__ */ createPlainConstructor(function (
   this: ParsedObject,
   lang: string,
   value: string,
 ) {
   this.lang = lang;
-  this._value = value;
+  this.value = value;
 });
 
-// Makes `{ system, _value }`
+// Makes `{ system, value }`
 export const SystemText = /* @__PURE__ */ createPlainConstructor(function (
   this: ParsedObject,
   system: string,
   value: string,
 ) {
   this.system = system;
-  this._value = value;
+  this.value = value;
 });
 
 // Makes `{ name }`, for an element the DTD does not have

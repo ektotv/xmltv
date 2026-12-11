@@ -29,7 +29,7 @@ const channelFactory = (count: number) => {
   for (let i = 0; i < count; i++) {
     channels.push({
       id: `${i + 1}`,
-      displayName: [{ _value: `Channel ${i + 1}` }],
+      displayName: [{ value: `Channel ${i + 1}` }],
     });
   }
   return channels;
