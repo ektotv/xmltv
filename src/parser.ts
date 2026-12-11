@@ -1812,7 +1812,7 @@ function readChannel(rule: TagRule): unknown {
   }
 
   if (!finishOpenTag(rule, out)) {
-    return out;
+    return undefined;
   }
 
   for (;;) {
@@ -1830,7 +1830,7 @@ function readChannel(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out;
+      return out.displayName === undefined ? undefined : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
@@ -1872,7 +1872,7 @@ function readProgramme(rule: TagRule): unknown {
   }
 
   if (!finishOpenTag(rule, out)) {
-    return out;
+    return undefined;
   }
 
   for (;;) {
@@ -1957,7 +1957,7 @@ function readProgramme(rule: TagRule): unknown {
     }
 
     if (skipCloseTag(rule)) {
-      return out;
+      return out.title === undefined ? undefined : out;
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {

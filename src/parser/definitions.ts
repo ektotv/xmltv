@@ -97,7 +97,14 @@ export const definitions: Record<string, Definition> = {
     ],
     keepsExtra: true,
   },
-  'channel': { key: 'channels', children: ['display-name', 'icon', 'url'], attributes: ['id'], keepsExtra: true },
+  // A channel without a display name, or a programme without a title, is left out
+  'channel': {
+    key: 'channels',
+    children: ['display-name', 'icon', 'url'],
+    attributes: ['id'],
+    keepsExtra: true,
+    requires: ['displayName'],
+  },
   'programme': {
     key: 'programmes',
     children: [
@@ -129,6 +136,7 @@ export const definitions: Record<string, Definition> = {
     ],
     attributes: ['start', 'stop', 'pdc-start', 'vps-start', 'showview', 'videoplus', 'channel', 'clumpidx'],
     keepsExtra: true,
+    requires: ['title'],
   },
   'display-name': textWithLang,
   'title': textWithLang,

@@ -569,6 +569,7 @@ parseXmltv('<tv><channel></tv>');
 `parseXmltv` does not throw for a value it cannot read. It leaves the value out, so that every object it returns can be written:
 
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
+- A channel with no display name, or a programme with no title, is left out, because the DTD requires at least one.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
 - Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
 
