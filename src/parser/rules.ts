@@ -21,6 +21,8 @@ export type TagRule = {
   kind: number;
   // Unknown child elements are kept in `extra`
   keepsExtra: boolean;
+  // Whether the DTD allows text in the element
+  holdsText: boolean;
   id: number;
   // Bit masks of the child elements and attributes the DTD allows, indexed by rule id
   childrenLow: number;
@@ -113,6 +115,7 @@ function buildRules(): Rules {
       scalar: definition.scalar ?? null,
       kind: definition.kind ?? NORMAL,
       keepsExtra: definition.keepsExtra ?? false,
+      holdsText: definition.holdsText ?? definition.children === undefined,
       id: tagRulesByName.size,
       childrenLow: 0,
       childrenHigh: 0,

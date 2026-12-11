@@ -385,9 +385,16 @@ describe('Elements that are not written the usual way', () => {
     });
   });
 
-  test('keeps the first text of an element that holds other elements', () => {
-    expect(parseXmltv(programme('first<desc>D</desc>second')).programmes?.[0]).toMatchObject({ value: 'first' });
-    expect(parseXmltv(programme('<desc>D</desc><![CDATA[a < b]]>')).programmes?.[0]).toMatchObject({ value: 'a < b' });
+  test('drops text from an element the DTD allows no text in', () => {
+    expect(parseXmltv(programme('first<desc>D</desc>second')).programmes?.[0]).not.toHaveProperty('value');
+    expect(parseXmltv(programme('<desc>D</desc><![CDATA[a < b]]>')).programmes?.[0]).not.toHaveProperty('value');
+    expect(parseXmltv(programme('<icon src="a.png">text</icon>')).programmes?.[0].icon).toEqual([{ src: 'a.png' }]);
+  });
+
+  test('keeps the text of a person on both sides of an image', () => {
+    expect(
+      parseXmltv(programme('<credits><actor>Ann <image>a.jpg</image>Smith</actor></credits>')).programmes?.[0].credits,
+    ).toEqual({ actor: [{ value: 'Ann Smith', image: [{ value: 'a.jpg' }] }] });
   });
 
   test('reads attributes with spaces, single quotes, no quotes and line breaks', () => {
@@ -794,7 +801,10 @@ describe('The shape of the result', () => {
       parseXmltv(`<tv><programme channel="a"><title>${inner}</title></programme></tv>`).programmes?.[0].title;
 
     expect(titles('  spaced  ')).toEqual([{ value: 'spaced' }]);
-    expect(titles('a<!-- note -->b')).toEqual([{ value: 'a' }]);
+    expect(titles('a<!-- note -->b')).toEqual([{ value: 'ab' }]);
+    expect(titles(' News <![CDATA[& Weather]]> Tonight ')).toEqual([{ value: 'News & Weather Tonight' }]);
+    expect(titles('<![CDATA[ padded ]]>')).toEqual([{ value: ' padded ' }]);
+    expect(titles(' <!-- a --> a &amp; <?pi?> b <!-- b --> ')).toEqual([{ value: 'a &  b' }]);
     expect(titles('<![CDATA[<raw>]]>')).toEqual([{ value: '<raw>' }]);
     expect(titles('a<b>c</b>')).toEqual([{ value: 'a' }]);
     expect(titles('a long title that is more than a few characters &amp; has an entity')).toEqual([

@@ -116,20 +116,6 @@ function readDecodedText(start: number, end: number): string {
   return nextAmpersand < end ? decodeXmlEntities(text) : text;
 }
 
-// Returns the input from start to end without the whitespace around it and with its
-// entities decoded, or undefined when nothing is left
-function readTrimmedText(start: number, end: number): string | undefined {
-  while (start < end && codes[start] <= SPACE) {
-    start++;
-  }
-
-  while (end > start && codes[end - 1] <= SPACE) {
-    end--;
-  }
-
-  return end > start ? readDecodedText(start, end) : undefined;
-}
-
 // Returns the index after `needle`, or the end of the input when it is not found
 function findIndexAfter(needle: string, from: number): number {
   const at = input.indexOf(needle, from);
@@ -669,7 +655,7 @@ function storeAttribute(rule: TagRule, out: ParsedObject | null): ParsedObject |
 // Returns the value to store, or undefined when there is nothing to store.
 function parseElement(rule: TagRule, out: ParsedObject | null): unknown {
   out = readAttributes(rule, out);
-  return selfClosed ? finishElement(rule, out, undefined) : parseContent(rule, out, undefined);
+  return selfClosed ? finishElement(rule, out, undefined) : parseContent(rule, out);
 }
 
 function parseAnyElement(rule: TagRule): unknown {
@@ -729,7 +715,16 @@ function readChildElement(rule: TagRule, out: ParsedObject | null): ParsedObject
 
 // Reads the content and the close tag of an element the DTD has. The position is after
 // its open tag, or after a child element that is already stored in `out`.
-function parseContent(rule: TagRule, out: ParsedObject | null, text: string | undefined): unknown {
+//
+// The text of the element is joined across comments, CDATA sections and child elements,
+// and the whitespace at its start and end is removed. Whitespace inside a CDATA section
+// is kept. Text is dropped from an element the DTD allows no text in.
+function parseContent(rule: TagRule, out: ParsedObject | null): unknown {
+  // Undefined until something other than whitespace is found
+  let text: string | undefined;
+  // Whitespace after the text so far, which is only kept when more text follows
+  let spaceAfterText = '';
+
   for (;;) {
     const tagStart = findLessThan(position);
 
@@ -737,9 +732,25 @@ function parseContent(rule: TagRule, out: ParsedObject | null, text: string | un
       fail(`Unexpected end of input (expected </${rule.name}>)`, inputLength);
     }
 
-    // Only the first run of text is kept, with the whitespace around it removed
-    if (tagStart > position && text === undefined) {
-      text = readTrimmedText(position, tagStart);
+    if (tagStart > position && rule.holdsText) {
+      let start = position;
+      let end = tagStart;
+
+      while (end > start && codes[end - 1] <= SPACE) {
+        end--;
+      }
+      if (text === undefined) {
+        while (start < end && codes[start] <= SPACE) {
+          start++;
+        }
+      }
+
+      if (start < end) {
+        text = (text === undefined ? '' : text + spaceAfterText) + readDecodedText(start, end);
+        spaceAfterText = input.substring(end, tagStart);
+      } else if (text !== undefined) {
+        spaceAfterText += input.substring(position, tagStart);
+      }
     }
 
     const code = codes[tagStart + 1];
@@ -752,8 +763,9 @@ function parseContent(rule: TagRule, out: ParsedObject | null, text: string | un
     if (code === EXCLAMATION || code === QUESTION) {
       const cdata = skipSpecial(tagStart, code);
 
-      if (cdata !== undefined && text === undefined) {
-        text = cdata;
+      if (cdata !== undefined && rule.holdsText) {
+        text = (text === undefined ? '' : text + spaceAfterText) + cdata;
+        spaceAfterText = '';
       }
 
       continue;
@@ -1428,7 +1440,7 @@ function readCredits(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1462,7 +1474,7 @@ function readVideo(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1490,7 +1502,7 @@ function readAudio(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1519,7 +1531,7 @@ function readSubtitles(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1553,7 +1565,7 @@ function readRating(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1588,7 +1600,7 @@ function readChannel(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1709,7 +1721,7 @@ function readProgramme(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }
@@ -1740,7 +1752,7 @@ function readTv(rule: TagRule): unknown {
     }
 
     if (position === turnStart && !readOtherChild(rule, out)) {
-      return parseContent(rule, out, undefined);
+      return parseContent(rule, out);
     }
   }
 }

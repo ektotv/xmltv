@@ -40,6 +40,9 @@ export type Definition = {
   kind?: number;
   // Unknown child elements are kept in `extra`
   keepsExtra?: boolean;
+  // Whether the DTD allows text in the element. Other text in it is dropped. By default
+  // an element holds text when it has no child elements.
+  holdsText?: boolean;
 };
 
 export const people = [
@@ -56,7 +59,12 @@ export const people = [
 ];
 
 const textWithLang: Definition = { attributes: ['lang'] };
-const person: Definition = { children: ['image', 'url'], attributes: ['role', 'guest'], keepsExtra: true };
+const person: Definition = {
+  children: ['image', 'url'],
+  attributes: ['role', 'guest'],
+  keepsExtra: true,
+  holdsText: true,
+};
 const rating: Definition = { children: ['value', 'icon'], attributes: ['system'], keepsExtra: true };
 
 export const definitions: Record<string, Definition> = {
@@ -129,7 +137,7 @@ export const definitions: Record<string, Definition> = {
   'guest': person,
   'date': { single: true, scalar: xmltvTimestampToUtcDate },
   'length': { attributes: ['units'], single: true, kind: LENGTH },
-  'icon': { attributes: ['src', 'width', 'height'] },
+  'icon': { attributes: ['src', 'width', 'height'], holdsText: false },
   'url': { attributes: ['system'] },
   'episode-num': { attributes: ['system'], kind: EPISODE_NUM },
   'video': { children: ['present', 'colour', 'aspect', 'quality'], single: true, keepsExtra: true },
@@ -139,7 +147,7 @@ export const definitions: Record<string, Definition> = {
   'aspect': { single: true, scalar: keepText },
   'quality': { single: true, scalar: keepText },
   'stereo': { single: true, scalar: keepText },
-  'previously-shown': { attributes: ['start', 'channel'], single: true },
+  'previously-shown': { attributes: ['start', 'channel'], single: true, holdsText: false },
   'new': { single: true, kind: NEW },
   'subtitles': { children: ['language'], attributes: ['type'], keepsExtra: true },
   'rating': rating,
