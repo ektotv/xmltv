@@ -14,6 +14,11 @@ function digits(text: string, start: number, end: number) {
   return number;
 }
 
+// The first and last times whose UTC year has four digits. A timezone can move a time
+// written in year 0 or 9999 outside them, and such a time cannot be written again.
+export const FIRST_TIME = -62_167_219_200_000;
+export const END_TIME = 253_402_300_800_000;
+
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /**
@@ -62,7 +67,7 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
 
       // A character that is not a digit makes the time NaN, and the general approach takes over.
       if (time === time) {
-        return new Date(time);
+        return time >= FIRST_TIME && time < END_TIME ? new Date(time) : new Date(NaN);
       }
     }
   }
@@ -236,7 +241,8 @@ function readLooseTimestamp(timestamp: string): Date {
     date.setUTCFullYear(date.getUTCFullYear() - shift);
   }
 
-  return date;
+  const time = date.getTime();
+  return time >= FIRST_TIME && time < END_TIME ? date : new Date(NaN);
 }
 
 /**

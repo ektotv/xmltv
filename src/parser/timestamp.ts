@@ -1,4 +1,4 @@
-import { isRealTime } from '../utils.ts';
+import { END_TIME, isRealTime } from '../utils.ts';
 import { DIGIT_0, MINUS, PLUS, SPACE } from './characters.ts';
 
 /**
@@ -72,5 +72,8 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
   }
 
   const days = lastMonthDays + (day === 0 ? 1 : day);
-  return (days * 1440 + hours * 60 + minutes + (sign === PLUS ? -offset : offset)) * 60000 + seconds * 1000;
+  const time = (days * 1440 + hours * 60 + minutes + (sign === PLUS ? -offset : offset)) * 60000 + seconds * 1000;
+
+  // A timezone can move a time in year 9999 into year 10000, which cannot be written again
+  return time < END_TIME ? time : NaN;
 }

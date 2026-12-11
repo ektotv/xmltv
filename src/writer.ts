@@ -14,7 +14,7 @@ import type {
   XmltvRating,
   XmltvUrl,
 } from './types.ts';
-import { dateToXmltvUtcTimestamp } from './utils.ts';
+import { dateToXmltvUtcTimestamp, END_TIME } from './utils.ts';
 
 // The orientations the DTD allows, after lower case is written in upper case
 const DTD_ORIENTATIONS: readonly string[] = ['P', 'L'];
@@ -749,7 +749,6 @@ function formatPlainText(name: string, open: string, close: string, value: strin
 
 const DAY_MS = 86_400_000;
 // The first time after the year 9999, which is where the year gets a fifth digit
-const YEAR_10000_MS = 253_402_300_800_000;
 const DAY_CACHE_SIZE = 64;
 
 // The text of each minute of a day as `hhmm`, and of each second of a minute as
@@ -792,7 +791,7 @@ function writeTimestamp(name: string, prefix: Markup, value: Date, quoted: boole
   }
   const time = value.getTime();
 
-  if (time >= 0 && time < YEAR_10000_MS) {
+  if (time >= 0 && time < END_TIME) {
     const day = Math.floor(time / DAY_MS);
     const slot = day % DAY_CACHE_SIZE;
     let dayText = cachedDayTexts[slot];

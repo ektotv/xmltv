@@ -158,6 +158,19 @@ describe('xmltvTimestampToUtcDate', () => {
     expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
   });
 
+  test.each([
+    ['99991231235959 -0100', 'year 10000 in UTC'],
+    ['99991231235959 -01:00', 'year 10000 in UTC, read by the general approach'],
+    ['00000101003000 +0100', 'year -1 in UTC'],
+  ])('returns an invalid Date for %s, which is in %s', (timestamp) => {
+    expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
+  });
+
+  test('reads the first and last times whose UTC year has four digits', () => {
+    expect(xmltvTimestampToUtcDate('99991231235959 +0000')).toEqual(new Date('9999-12-31T23:59:59Z'));
+    expect(xmltvTimestampToUtcDate('00000101010000 +0100')).toEqual(new Date('0000-01-01T00:00:00Z'));
+  });
+
   test('reads 29 February in a leap year', () => {
     expect(xmltvTimestampToUtcDate('20240229000000 +0000')).toEqual(new Date('2024-02-29T00:00:00Z'));
     expect(xmltvTimestampToUtcDate('20000229')).toEqual(new Date('2000-02-29T00:00:00Z'));

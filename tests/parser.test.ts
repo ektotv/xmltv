@@ -875,6 +875,16 @@ describe('Values that are converted in place', () => {
     ]);
   });
 
+  test('leaves out a date that a timezone moves outside the years 0 to 9999', () => {
+    const read = parseXmltv(
+      programme('<date>99991231235959 -0100</date><previously-shown start="99991231235959 -0100"/>'),
+    ).programmes?.[0];
+
+    expect(read).not.toHaveProperty('date');
+    expect(read?.previouslyShown).toEqual({});
+    expect(writeXmltv(parseXmltv(programme('<date>99991231235959 -0100</date>')))).toContain('<title>T</title>');
+  });
+
   test('keeps the timezone of a timestamp that has whitespace after it', () => {
     expect(starts('20220331180000 +0100 ', '20220331180000 +0100\n', '202203311800 -0130 ')).toEqual([
       '2022-03-31T17:00:00.000Z',
