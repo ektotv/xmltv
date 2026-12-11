@@ -947,9 +947,7 @@ describe('Timestamps', () => {
     ['1970-01-01T00:00:00.000Z', '19700101000000 +0000'],
     ['1969-12-31T23:59:59.999Z', '19691231235959 +0000'],
     ['1900-01-01T00:00:01.000Z', '19000101000001 +0000'],
-    ['0999-06-15T12:30:45.000Z', '09990615123045 +0000'],
-    ['0042-02-03T04:05:06.000Z', '00420203040506 +0000'],
-    ['0000-01-01T00:00:00.000Z', '00000101000000 +0000'],
+    ['1800-01-01T00:00:00.000Z', '18000101000000 +0000'],
     ['9999-12-31T23:59:59.999Z', '99991231235959 +0000'],
   ])('%s is written as %s in an attribute and in <date>', (iso, timestamp) => {
     const date = new Date(iso);
@@ -969,8 +967,10 @@ describe('Timestamps', () => {
   test.each([
     ['+010000-01-01T00:00:00.000Z', 10000],
     ['+275760-09-13T00:00:00.000Z', 275760],
+    ['1799-12-31T23:59:59.999Z', 1799],
+    ['0042-02-03T04:05:06.000Z', 42],
     ['-000001-01-01T00:00:00.000Z', -1],
-  ])('%s is reported, because its year cannot be written in four digits', (iso, year) => {
+  ])('%s is reported, because its year is not between 1800 and 9999', (iso, year) => {
     const messages: string[] = [];
     const date = new Date(iso);
     writeXmltv(
@@ -984,18 +984,16 @@ describe('Timestamps', () => {
     );
 
     expect(messages).toEqual([
-      `Skipped programmes[0]: start must be a Date in the years 0 to 9999, got the year ${year}`,
-      `Skipped programmes[1]: stop must be a Date in the years 0 to 9999, got the year ${year}`,
+      `Skipped programmes[0]: start must be a Date in the years 1800 to 9999, got the year ${year}`,
+      `Skipped programmes[1]: stop must be a Date in the years 1800 to 9999, got the year ${year}`,
     ]);
-    expect(() => writeXmltv({ date })).toThrow(`Cannot write tv: date must be a Date in the years 0 to 9999`);
+    expect(() => writeXmltv({ date })).toThrow(`Cannot write tv: date must be a Date in the years 1800 to 9999`);
   });
 
   test.each([
     '2022-03-31T18:07:59.000Z',
     '1969-12-31T23:59:59.000Z',
-    '0999-06-15T12:30:45.000Z',
-    '0042-02-03T04:05:06.000Z',
-    '0000-01-01T00:00:00.000Z',
+    '1800-01-01T00:00:00.000Z',
     '9999-12-31T23:59:59.000Z',
   ])('%s is read back as the same time', (iso) => {
     const date = new Date(iso);

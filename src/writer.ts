@@ -14,7 +14,7 @@ import type {
   XmltvRating,
   XmltvUrl,
 } from './types.ts';
-import { dateToXmltvUtcTimestamp, END_TIME } from './utils.ts';
+import { dateToXmltvUtcTimestamp, END_TIME, FIRST_YEAR, LAST_YEAR } from './utils.ts';
 
 // The orientations the DTD allows, after lower case is written in upper case
 const DTD_ORIENTATIONS: readonly string[] = ['P', 'L'];
@@ -823,10 +823,10 @@ function writeTimestamp(name: string, prefix: Markup, value: Date, quoted: boole
     // An invalid Date has a time of NaN, which is not equal to itself
     invalid(name, 'a valid Date', value);
   } else {
-    // A timestamp has four digits for the year, so another year cannot be read back
+    // A timestamp must be in the years 1800 to 9999, as the parser reads them
     const year = value.getUTCFullYear();
-    if (year < 0 || year > 9999) {
-      failWrite(`${name} must be a Date in the years 0 to 9999, got the year ${year}`);
+    if (year < FIRST_YEAR || year > LAST_YEAR) {
+      failWrite(`${name} must be a Date in the years ${FIRST_YEAR} to ${LAST_YEAR}, got the year ${year}`);
     }
     addMarkup(prefix);
     out = out + pending + dateToXmltvUtcTimestamp(value) + (quoted ? '"' : '');

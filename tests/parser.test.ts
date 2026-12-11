@@ -890,15 +890,19 @@ describe('Values that are converted in place', () => {
     ]);
   });
 
-  test('reads a timestamp with a month of 00 or a year below 100', () => {
-    expect(starts('20250001000000 +0000', '00500101000000 +0000', '00420203040506 +0100')).toEqual([
-      '2025-01-01T00:00:00.000Z',
-      '0050-01-01T00:00:00.000Z',
-      '0042-02-03T03:05:06.000Z',
+  test('reads a timestamp with a month of 00 as January', () => {
+    expect(starts('20250001000000 +0000')).toEqual(['2025-01-01T00:00:00.000Z']);
+  });
+
+  test('leaves out a programme whose start is before 1800', () => {
+    expect(starts('17991231235959 +0000', '00500101000000 +0000', '18000101003000 +0100')).toBeUndefined();
+    expect(starts('18000101000000 +0000', '18000101013000 +0100')).toEqual([
+      '1800-01-01T00:00:00.000Z',
+      '1800-01-01T00:30:00.000Z',
     ]);
   });
 
-  test('leaves out a date that a timezone moves outside the years 0 to 9999', () => {
+  test('leaves out a date that a timezone moves outside the years 1800 to 9999', () => {
     const read = parseXmltv(
       programme('<date>99991231235959 -0100</date><previously-shown start="99991231235959 -0100"/>'),
     ).programmes?.[0];

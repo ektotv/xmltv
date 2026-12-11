@@ -571,6 +571,7 @@ parseXmltv('<tv><channel></tv>');
 - An element that needs text or an attribute and does not have it is left out, such as an empty `<title/>`, a person with no name or an `<icon>` with no `src`.
 - A channel with no `id` or display name, or a programme with no `start`, `channel` or title, is left out, because the DTD requires them.
 - An attribute or `<length>` that is not a number, or a timestamp that is not a date, is left out.
+- A timestamp must be in the years 1800 to 9999 in UTC, so its year has four digits and starts with at least 18. Any other timestamp is left out. A guide covers the near past and future, and the oldest dates it needs are when a film was made.
 - An attribute with a value outside the list the DTD gives for it, such as `units="fortnights"`, is left out.
 - Whitespace at the start and end of text is removed, including whitespace inside a CDATA section or written as a character reference such as `&#32;`.
 - Yes and no are read in any case. Any other word in `guest`, `<present>` or `<colour>` is left out.
@@ -584,6 +585,7 @@ It also leaves out a channel or programme that breaks one of these rules from th
 - A channel needs an `id` and at least one `displayName`.
 - A programme needs a `start`, a `channel` and at least one `title`.
 - An `icon` needs a `src`, a `length` needs `units` and a `review` needs a `type`.
+- Every date must be in the years 1800 to 9999 in UTC.
 - These attributes must have a value from the list the DTD gives: `units` on `length`, `type` on `review`, `subtitles` and `image`, and `size` and `orient` on `image`.
 
 These rules cover what the `Xmltv` type cannot express. They are not a full check against the DTD. With `extensions: false`, everything else the writer writes follows the DTD, with one exception: the writer does not check for characters that XML does not allow, such as control characters, because the check would slow every write. Elements and attributes in `extra` and `extraAttributes` are not in the DTD, so a file written with them does not follow it.

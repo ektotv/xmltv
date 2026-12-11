@@ -138,10 +138,12 @@ describe('xmltvTimestampToUtcDate', () => {
     expect(xmltvTimestampToUtcDate('19900000')).toEqual(new Date('1990-01-01T00:00:00Z'));
   });
 
-  test('reads a year below 100 as written', () => {
-    expect(xmltvTimestampToUtcDate('0000').toISOString()).toBe('0000-01-01T00:00:00.000Z');
-    expect(xmltvTimestampToUtcDate('00960229').toISOString()).toBe('0096-02-29T00:00:00.000Z');
-  });
+  test.each(['0000', '00960229', '17991231', '1799', '0999-06-15'])(
+    'returns an invalid Date for %s, which is before 1800',
+    (timestamp) => {
+      expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
+    },
+  );
 
   test.each([
     ['20221301', 'month 13'],
@@ -161,14 +163,16 @@ describe('xmltvTimestampToUtcDate', () => {
   test.each([
     ['99991231235959 -0100', 'year 10000 in UTC'],
     ['99991231235959 -01:00', 'year 10000 in UTC, read by the general approach'],
-    ['00000101003000 +0100', 'year -1 in UTC'],
+    ['18000101003000 +0100', 'year 1799 in UTC'],
+    ['1800-01-01T00:30:00+01:00', 'year 1799 in UTC, read by the general approach'],
   ])('returns an invalid Date for %s, which is in %s', (timestamp) => {
     expect(xmltvTimestampToUtcDate(timestamp).getTime()).toBeNaN();
   });
 
-  test('reads the first and last times whose UTC year has four digits', () => {
+  test('reads the first and last times in the years 1800 to 9999 in UTC', () => {
     expect(xmltvTimestampToUtcDate('99991231235959 +0000')).toEqual(new Date('9999-12-31T23:59:59Z'));
-    expect(xmltvTimestampToUtcDate('00000101010000 +0100')).toEqual(new Date('0000-01-01T00:00:00Z'));
+    expect(xmltvTimestampToUtcDate('18000101010000 +0100')).toEqual(new Date('1800-01-01T00:00:00Z'));
+    expect(xmltvTimestampToUtcDate('1800')).toEqual(new Date('1800-01-01T00:00:00Z'));
   });
 
   test('reads 29 February in a leap year', () => {

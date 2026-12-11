@@ -1,4 +1,4 @@
-import { END_TIME, isRealTime } from '../utils.ts';
+import { END_TIME, FIRST_TIME, FIRST_YEAR, isRealTime } from '../utils.ts';
 import { DIGIT_0, MINUS, PLUS, SPACE } from './characters.ts';
 
 /**
@@ -44,11 +44,11 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
   const seconds = readTwoDigits(codes, start + 12);
   const offset = readTwoDigits(codes, start + 16) * 60 + readTwoDigits(codes, start + 18);
 
-  // A year below 100, and a field out of range, are left to xmltvTimestampToUtcDate. Every
+  // A year below 1800, and a field out of range, are left to xmltvTimestampToUtcDate. Every
   // month has 28 days, so only a later day needs the length of its month.
   if (
     notDigits < 0 ||
-    year < 100 ||
+    year < FIRST_YEAR ||
     month < 1 ||
     month > 12 ||
     hours > 23 ||
@@ -74,6 +74,6 @@ export function readUsualTimestamp(codes: Uint16Array, start: number): number {
   const days = lastMonthDays + (day === 0 ? 1 : day);
   const time = (days * 1440 + hours * 60 + minutes + (sign === PLUS ? -offset : offset)) * 60000 + seconds * 1000;
 
-  // A timezone can move a time in year 9999 into year 10000, which cannot be written again
-  return time < END_TIME ? time : NaN;
+  // A timezone can move a time outside the years 1800 to 9999, and then it is invalid
+  return time >= FIRST_TIME && time < END_TIME ? time : NaN;
 }

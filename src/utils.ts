@@ -14,9 +14,16 @@ function digits(text: string, start: number, end: number) {
   return number;
 }
 
-// The first and last times whose UTC year has four digits. A timezone can move a time
-// written in year 0 or 9999 outside them, and such a time cannot be written again.
-export const FIRST_TIME = -62_167_219_200_000;
+/**
+ * A timestamp must be in the years 1800 to 9999 in UTC, so its year has four digits and
+ * starts with at least 18. Anything else is invalid. A TV guide is about the near past
+ * and future, and the oldest dates it needs are when a film was made, which is after 1800.
+ * A timezone can move a time in 1800 or 9999 outside these years.
+ */
+export const FIRST_YEAR = 1800;
+export const LAST_YEAR = 9999;
+// 1 January 1800 and 1 January 10000, in UTC
+export const FIRST_TIME = -5_364_662_400_000;
 export const END_TIME = 253_402_300_800_000;
 
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -60,9 +67,9 @@ export function xmltvTimestampToUtcDate(timestamp: string) {
     const minutes = digits(timestamp, 10, 12);
     const seconds = digits(timestamp, 12, 14);
 
-    // Date.UTC reads a year below 100 as 19xx and a month of 00 as December of the year
-    // before, so those are left to the general approach
-    if (year >= 100 && month >= 1 && isRealTime(year, month, day, hours, minutes, seconds)) {
+    // Date.UTC reads a month of 00 as December of the year before, so that is left to the
+    // general approach, which reads it as January
+    if (year >= FIRST_YEAR && month >= 1 && isRealTime(year, month, day, hours, minutes, seconds)) {
       const time = Date.UTC(year, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds);
 
       // A character that is not a digit makes the time NaN, and the general approach takes over.
@@ -227,22 +234,12 @@ function readLooseTimestamp(timestamp: string): Date {
   const month = givenMonth === 0 ? 1 : givenMonth;
 
   // A field that is out of range, such as month 13 or 30 February, gives an invalid Date
-  if (!isRealTime(year, month, day, hours, minutes, seconds)) {
+  if (year < FIRST_YEAR || !isRealTime(year, month, day, hours, minutes, seconds)) {
     return new Date(NaN);
   }
 
-  // Date.UTC reads a year below 100 as 19xx. A year 400 later has the same calendar.
-  const shift = year < 100 ? 400 : 0;
-  const date = new Date(
-    Date.UTC(year + shift, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds),
-  );
-
-  if (shift !== 0) {
-    date.setUTCFullYear(date.getUTCFullYear() - shift);
-  }
-
-  const time = date.getTime();
-  return time >= FIRST_TIME && time < END_TIME ? date : new Date(NaN);
+  const time = Date.UTC(year, month - 1, day === 0 ? 1 : day, hours, minutes - offsetMinutes, seconds);
+  return new Date(time >= FIRST_TIME && time < END_TIME ? time : NaN);
 }
 
 /**
@@ -253,9 +250,8 @@ function readLooseTimestamp(timestamp: string): Date {
 export function dateToXmltvUtcTimestamp(date: Date) {
   const padZeroes = (num: number) => (num < 10 ? `0${num}` : num.toString());
 
-  // The year has four digits. A year outside 0 to 9999 is written as it is.
-  const fullYear = date.getUTCFullYear();
-  const year = fullYear >= 0 && fullYear < 1000 ? fullYear.toString().padStart(4, '0') : fullYear.toString();
+  // The writer only passes dates in the years 1800 to 9999, which have four digits
+  const year = date.getUTCFullYear().toString();
   const month = padZeroes(date.getUTCMonth() + 1);
   const day = padZeroes(date.getUTCDate());
   const hours = padZeroes(date.getUTCHours());
