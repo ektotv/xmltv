@@ -407,7 +407,8 @@ describe('Values of the wrong type', () => {
         throw new TypeError(problems[0].message);
       },
     });
-  const programme = (fields: object) => write({ programmes: [{ start, channel: 'a', ...fields }] });
+  const programme = (fields: object) =>
+    write({ programmes: [{ start, channel: 'a', title: [{ value: 'T' }], ...fields }] });
 
   test('a string in place of a list of text objects throws', () => {
     expect(programme({ title: 'Plain title' })).toThrow(
@@ -457,8 +458,8 @@ describe('Values of the wrong type', () => {
       write({
         channels: [good],
         programmes: [
-          { start, channel: 'a' },
-          { start, channel: {} },
+          { start, channel: 'a', title: [{ value: 'T' }] },
+          { start, channel: {}, title: [{ value: 'T' }] },
         ],
       }),
     ).toThrow('Skipped programmes[1]: channel must be a string or a number, got object');
@@ -517,6 +518,35 @@ describe('Values of the wrong type', () => {
     expect(programme({ length: { _value: 60, units: 'minutes' } })).toThrow(
       'length.value must be a number, got undefined (_value was renamed to value)',
     );
+  });
+
+  test('a channel or programme without a field the DTD requires is skipped', () => {
+    const channel = (fields: object) => write({ channels: [{ id: 'a', displayName: [{ value: 'A' }], ...fields }] });
+
+    expect(channel({ id: undefined })).toThrow('Skipped channels[0]: id must be a string, got undefined');
+    expect(channel({ displayName: undefined })).toThrow(
+      'Skipped channels[0]: displayName must be an array with at least one item, got undefined',
+    );
+    expect(channel({ displayName: [] })).toThrow(
+      'Skipped channels[0]: displayName must be an array with at least one item, got an empty array',
+    );
+    expect(channel({ icon: [{ width: 10 }] })).toThrow('Skipped channels[0]: icon.src must be a string, got undefined');
+
+    expect(programme({ start: undefined })).toThrow('Skipped programmes[0]: start must be a valid Date, got undefined');
+    expect(programme({ channel: undefined })).toThrow(
+      'Skipped programmes[0]: channel must be a string or a number, got undefined',
+    );
+    expect(programme({ channel: undefined, clumpidx: '0/1' })).toThrow('channel must be a string or a number');
+    expect(programme({ title: undefined })).toThrow(
+      'Skipped programmes[0]: title must be an array with at least one item, got undefined',
+    );
+    expect(programme({ title: [] })).toThrow(
+      'Skipped programmes[0]: title must be an array with at least one item, got an empty array',
+    );
+    expect(programme({ review: [{ value: 'r' }] })).toThrow(
+      'Skipped programmes[0]: review.type must be a string, got undefined',
+    );
+    expect(programme({ length: { value: 60 } })).toThrow('length.units must be a string, got undefined');
   });
 
   test('an episode number may still have no value', () => {

@@ -206,6 +206,16 @@ function isObject(name: string, value: object): void {
   }
 }
 
+// For an element the DTD requires at least one of. A value that is not an array is reported
+// by isList where the list is written.
+function isRequiredList(name: string, list: unknown[] | undefined): void {
+  if (list === undefined || (Array.isArray(list) && list.length === 0)) {
+    failWrite(
+      `${name} must be an array with at least one item, got ${list === undefined ? 'undefined' : 'an empty array'}`,
+    );
+  }
+}
+
 // How many texts each place remembers. The oldest one is replaced.
 const REMEMBERED = 8;
 
@@ -631,7 +641,6 @@ const STAR_RATING = /* @__PURE__ */ createTag('star-rating', 'system');
 const TV_CLOSE = /* @__PURE__ */ createMarkup('</tv>');
 const CHANNEL_START = /* @__PURE__ */ createMarkup('<channel id="');
 const CHANNEL_CLOSE = /* @__PURE__ */ createMarkup('</channel>');
-const PROGRAMME_START = /* @__PURE__ */ createMarkup('<programme');
 const PROGRAMME_START_WITH_START = /* @__PURE__ */ createMarkup('<programme start="');
 const PROGRAMME_CLOSE = /* @__PURE__ */ createMarkup('</programme>');
 const STOP = /* @__PURE__ */ createMarkup(' stop="');
@@ -1018,6 +1027,9 @@ function writeIcons(list: XmltvIcon[] | undefined): void {
     const height = icon.height;
 
     if (typeof src !== 'string' || (writeExtensions && icon.extraAttributes !== undefined)) {
+      if (src === undefined) {
+        invalid('icon.src', 'a string', src);
+      }
       writeValue(
         '<icon' +
           formatAttribute('src', ' src="', src) +
@@ -1254,8 +1266,10 @@ function writeChannel(value: XmltvChannel): void {
   } else {
     addMarkup(END_OF_VALUE_AND_TAG);
   }
+  const displayName = value.displayName;
+  isRequiredList('displayName', displayName);
   const linesBefore = openContainer();
-  writeTextsWithLang(DISPLAY_NAME, value.displayName);
+  writeTextsWithLang(DISPLAY_NAME, displayName);
   writeIcons(value.icon);
   writeUrls(value.url);
   writeExtraElements(value.extra);
@@ -1350,11 +1364,7 @@ function writeAudio(audio: NonNullable<XmltvProgramme['audio']>): void {
 function writeProgramme(value: XmltvProgramme): void {
   isObject('programme', value);
   startLine();
-  if (value.start !== undefined) {
-    writeTimestamp('start', PROGRAMME_START_WITH_START, value.start, true);
-  } else {
-    addMarkup(PROGRAMME_START);
-  }
+  writeTimestamp('start', PROGRAMME_START_WITH_START, value.start, true);
   writeDateAttribute('stop', STOP, value.stop);
   writeDateAttribute('pdc-start', PDC_START, value.pdcStart);
   writeDateAttribute('vps-start', VPS_START, value.vpsStart);
@@ -1376,6 +1386,9 @@ function writeProgramme(value: XmltvProgramme): void {
       addMarkup(END_OF_VALUE_AND_TAG);
     }
   } else {
+    if (channel === undefined) {
+      invalid('channel', 'a string or a number', channel);
+    }
     writeValue(
       formatAttribute('showview', ' showview="', showview) +
         formatAttribute('videoplus', ' videoplus="', videoplus) +
@@ -1386,8 +1399,10 @@ function writeProgramme(value: XmltvProgramme): void {
     addMarkup(TAG_END);
   }
 
+  const title = value.title;
+  isRequiredList('title', title);
   const linesBefore = openContainer();
-  writeTextsWithLang(TITLE, value.title);
+  writeTextsWithLang(TITLE, title);
   writeTextsWithLang(SUB_TITLE, value.subTitle);
   writeTextsWithLang(DESC, value.desc);
   if (value.credits !== undefined) {
@@ -1555,6 +1570,9 @@ function writeProgramme(value: XmltvProgramme): void {
     for (let i = 0; i < reviews.length; i++) {
       const review = reviews[i];
       const type = review.type;
+      if (type === undefined) {
+        invalid('review.type', 'a string', type);
+      }
       const source = review.source;
       const reviewer = review.reviewer;
       const lang = review.lang;

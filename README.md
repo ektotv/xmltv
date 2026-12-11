@@ -561,6 +561,12 @@ parseXmltv('<tv><channel></tv>');
 
 `writeXmltv` leaves out a channel or programme when a value in it does not have the type the `Xmltv` type gives it, such as a string where a list is expected. The rest of the document is written. TypeScript reports these values when you build the object in code, so this is for JavaScript callers and for objects that come from JSON.
 
+It also leaves out a channel or programme that is missing something the XMLTV DTD requires, so the output always follows the DTD:
+
+- A channel needs an `id` and at least one `displayName`.
+- A programme needs a `start`, a `channel` and at least one `title`.
+- An `icon` needs a `src`, a `length` needs `units` and a `review` needs a `type`.
+
 By default one warning is printed with `console.warn` after the write, with the number of items left out and the first five problems. Pass `onInvalid` to receive the problems yourself.
 
 ```typescript
