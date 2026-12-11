@@ -221,6 +221,155 @@ describe('Content that is not in the XMLTV DTD', () => {
     expect(parseXmltv(written)).toEqual(guide);
     expect(writeXmltv(guide, { extensions: false })).not.toContain(' x="1"');
   });
+
+  test('accepts names XML allows, including Unicode and namespace prefixes', () => {
+    const xml = writeXmltv({
+      channels: [
+        {
+          id: 'a',
+          displayName: [{ value: 'A' }],
+          extraAttributes: { 'xml:lang': 'en', 'data-ünï': '1', '_x.y-z': '2' },
+          extra: [{ name: 'ns:élément', attributes: { é: '3' } }],
+        },
+      ],
+    });
+
+    expect(xml).toContain('<channel id="a" xml:lang="en" data-ünï="1" _x.y-z="2">');
+    expect(xml).toContain('<ns:élément é="3"/>');
+  });
+
+  test('writes a number in an extra attribute as text', () => {
+    expect(
+      writeXmltv({
+        channels: [{ id: 'a', displayName: [{ value: 'A' }], extraAttributes: { lcn: 5 as unknown as string } }],
+      }),
+    ).toContain('<channel id="a" lcn="5">');
+  });
+});
+
+describe('Extensions that would make the XML invalid', () => {
+  const problems = (xmltv: unknown) => {
+    const messages: string[] = [];
+    const xml = writeXmltv(xmltv as Xmltv, { onInvalid: (batch) => messages.push(...batch.map((p) => p.message)) });
+    return { xml, messages };
+  };
+  const channel = (fields: object) => problems({ channels: [{ id: 'a', displayName: [{ value: 'A' }], ...fields }] });
+
+  test.each([['bad name'], ['1st'], ['-x'], [''], ['a>b']])('skips an extra element named %j', (name) => {
+    const { xml, messages } = channel({ extra: [{ name }] });
+
+    expect(messages).toEqual([
+      `Skipped channels[0]: the name of an extra element or attribute must be a valid XML name, got ${JSON.stringify(name)}`,
+    ]);
+    expect(xml).not.toContain('<channel');
+  });
+
+  test('skips an extra attribute with a name XML does not allow', () => {
+    expect(channel({ extraAttributes: { 'a b': '1' } }).messages).toEqual([
+      'Skipped channels[0]: the name of an extra element or attribute must be a valid XML name, got "a b"',
+    ]);
+    expect(channel({ extra: [{ name: 'x', attributes: { '=': '1' } }] }).messages).toHaveLength(1);
+    expect(channel({ extra: [{ attributes: {} }] }).messages).toEqual([
+      'Skipped channels[0]: the name of an extra element or attribute must be a valid XML name, got undefined',
+    ]);
+  });
+
+  test('skips an extra attribute that has the name of an attribute the DTD has on the element', () => {
+    expect(channel({ extraAttributes: { id: 'two' } }).messages).toEqual([
+      'Skipped channels[0]: extraAttributes cannot have id, because the XMLTV DTD has that attribute on this element',
+    ]);
+    expect(
+      problems({ programmes: [{ start, channel: 'a', title: [{ value: 'T', extraAttributes: { lang: 'en' } }] }] })
+        .messages,
+    ).toHaveLength(1);
+    expect(
+      problems({ programmes: [{ start, channel: 'a', title: [{ value: 'T' }], extraAttributes: { stop: 'x' } }] })
+        .messages,
+    ).toHaveLength(1);
+    expect(() => writeXmltv({ extraAttributes: { date: '2022' } } as Xmltv)).toThrow(
+      'Cannot write tv: extraAttributes cannot have date',
+    );
+  });
+
+  test('keeps an extra attribute that the DTD has on other elements', () => {
+    const { xml, messages } = channel({ extraAttributes: { lang: 'en' } });
+
+    expect(messages).toEqual([]);
+    expect(xml).toContain('<channel id="a" lang="en">');
+  });
+
+  test.each([[{}], [null], [undefined], [true], [['x']]])('skips an extra attribute whose value is %j', (value) => {
+    expect(channel({ extraAttributes: { priority: value } }).messages).toEqual([
+      `Skipped channels[0]: extraAttributes.priority must be a string or a number, got ${value === null ? 'null' : Array.isArray(value) ? 'an array' : typeof value}`,
+    ]);
+    expect(channel({ extra: [{ name: 'x', attributes: { priority: value } }] }).messages).toEqual([
+      `Skipped channels[0]: extra.attributes.priority must be a string or a number, got ${value === null ? 'null' : Array.isArray(value) ? 'an array' : typeof value}`,
+    ]);
+  });
+
+  test('skips extraAttributes that is not an object', () => {
+    expect(channel({ extraAttributes: 'x' }).messages).toEqual([
+      'Skipped channels[0]: extraAttributes must be an object, got string',
+    ]);
+  });
+
+  test('ignores extension data when extensions is false', () => {
+    const { xml, messages } = problems({
+      channels: [
+        {
+          id: 'a',
+          displayName: [{ value: 'A' }],
+          extraAttributes: { 'a b': {}, 'id': 'two' },
+          extra: [{ name: 'bad name' }],
+        },
+      ],
+    });
+    expect(messages).toHaveLength(1);
+    expect(
+      writeXmltv(
+        {
+          channels: [
+            {
+              id: 'a',
+              displayName: [{ value: 'A' }],
+              extraAttributes: { 'a b': {} as string, 'id': 'two' },
+              extra: [{ name: 'bad name' }],
+            },
+          ],
+        },
+        { extensions: false },
+      ),
+    ).toContain('<channel id="a"><display-name>A</display-name></channel>');
+    expect(xml).not.toContain('<channel');
+  });
+});
+
+describe('Image orientation', () => {
+  test.each([
+    ['p', 'P'],
+    ['l', 'L'],
+    ['P', 'P'],
+    ['L', 'L'],
+  ] as const)('writes orient %s as %s', (orient, written) => {
+    const guide: Xmltv = {
+      programmes: [{ start, channel: 'a', title: [{ value: 'T' }], image: [{ value: 'i', orient }] }],
+    };
+
+    expect(writeXmltv(guide)).toContain(`<image orient="${written}">i</image>`);
+    expect(writeXmltv(guide, { extensions: false })).toContain(`<image orient="${written}">i</image>`);
+    expect(
+      writeXmltv({
+        programmes: [
+          {
+            start,
+            channel: 'a',
+            title: [{ value: 'T' }],
+            image: [{ value: 'i', orient, extraAttributes: { x: '1' } }],
+          },
+        ],
+      }),
+    ).toContain(`<image orient="${written}" x="1">i</image>`);
+  });
 });
 
 describe('Values of the wrong type', () => {

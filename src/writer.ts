@@ -175,18 +175,22 @@ function hasOldValueKey(element: unknown): boolean {
  */
 function invalid(name: string, expected: string, value: unknown, element?: unknown): never {
   const field = name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
-  const got =
-    value === null
-      ? 'null'
-      : Array.isArray(value)
-        ? 'an array'
-        : value instanceof Date
-          ? 'an invalid Date'
-          : typeof value;
-
   const renamed = value === undefined && hasOldValueKey(element) ? ' (_value was renamed to value)' : '';
-  const problem = `${field} must be ${expected}, got ${got}${renamed}`;
 
+  failWrite(`${field} must be ${expected}, got ${describeType(value)}${renamed}`);
+}
+
+function describeType(value: unknown): string {
+  return value === null
+    ? 'null'
+    : Array.isArray(value)
+      ? 'an array'
+      : value instanceof Date
+        ? 'an invalid Date'
+        : typeof value;
+}
+
+function failWrite(problem: string): never {
   throw new TypeError(insideItem ? problem : `Cannot write tv: ${problem}`);
 }
 
@@ -535,6 +539,8 @@ function writeValueMarkup(
 type Tag = {
   name: string;
   attribute: string;
+  // The attributes the DTD has on the element
+  dtdAttributes: readonly string[];
   // ` lang="`
   attributePrefix: string;
   // `<title`
@@ -549,13 +555,45 @@ type Tag = {
   opensWithAttribute: OpenTags;
 };
 
-function createTag(name: string, attribute = 'lang'): Tag {
+// The attributes the DTD has on each element. An extra attribute with one of these names
+// would be written twice.
+const NO_ATTRIBUTES: readonly string[] = [];
+const TV_ATTRIBUTES: readonly string[] = [
+  'date',
+  'source-info-url',
+  'source-info-name',
+  'source-data-url',
+  'generator-info-name',
+  'generator-info-url',
+];
+const CHANNEL_ATTRIBUTES: readonly string[] = ['id'];
+const PROGRAMME_ATTRIBUTES: readonly string[] = [
+  'start',
+  'stop',
+  'pdc-start',
+  'vps-start',
+  'showview',
+  'videoplus',
+  'channel',
+  'clumpidx',
+];
+const PERSON_ATTRIBUTES: readonly string[] = ['role', 'guest'];
+const ICON_ATTRIBUTES: readonly string[] = ['src', 'width', 'height'];
+const IMAGE_ATTRIBUTES: readonly string[] = ['type', 'size', 'orient', 'system'];
+const SYSTEM_ATTRIBUTES: readonly string[] = ['system'];
+const LENGTH_ATTRIBUTES: readonly string[] = ['units'];
+const PREVIOUSLY_SHOWN_ATTRIBUTES: readonly string[] = ['start', 'channel'];
+const SUBTITLES_ATTRIBUTES: readonly string[] = ['type'];
+const REVIEW_ATTRIBUTES: readonly string[] = ['type', 'source', 'reviewer', 'lang'];
+
+function createTag(name: string, attribute = 'lang', dtdAttributes: readonly string[] = [attribute]): Tag {
   const start = '<' + name;
   const attributePrefix = ' ' + attribute + '="';
 
   return {
     name,
     attribute,
+    dtdAttributes,
     attributePrefix,
     start,
     startWithAttribute: createMarkup(start + attributePrefix),
@@ -577,16 +615,16 @@ const COUNTRY = /* @__PURE__ */ createTag('country');
 const PREMIERE = /* @__PURE__ */ createTag('premiere');
 const LAST_CHANCE = /* @__PURE__ */ createTag('last-chance');
 const URL = /* @__PURE__ */ createTag('url', 'system');
-const DIRECTOR = /* @__PURE__ */ createTag('director', 'role');
-const ACTOR = /* @__PURE__ */ createTag('actor', 'role');
-const WRITER = /* @__PURE__ */ createTag('writer', 'role');
-const ADAPTER = /* @__PURE__ */ createTag('adapter', 'role');
-const PRODUCER = /* @__PURE__ */ createTag('producer', 'role');
-const COMPOSER = /* @__PURE__ */ createTag('composer', 'role');
-const EDITOR = /* @__PURE__ */ createTag('editor', 'role');
-const PRESENTER = /* @__PURE__ */ createTag('presenter', 'role');
-const COMMENTATOR = /* @__PURE__ */ createTag('commentator', 'role');
-const GUEST = /* @__PURE__ */ createTag('guest', 'role');
+const DIRECTOR = /* @__PURE__ */ createTag('director', 'role', PERSON_ATTRIBUTES);
+const ACTOR = /* @__PURE__ */ createTag('actor', 'role', PERSON_ATTRIBUTES);
+const WRITER = /* @__PURE__ */ createTag('writer', 'role', PERSON_ATTRIBUTES);
+const ADAPTER = /* @__PURE__ */ createTag('adapter', 'role', PERSON_ATTRIBUTES);
+const PRODUCER = /* @__PURE__ */ createTag('producer', 'role', PERSON_ATTRIBUTES);
+const COMPOSER = /* @__PURE__ */ createTag('composer', 'role', PERSON_ATTRIBUTES);
+const EDITOR = /* @__PURE__ */ createTag('editor', 'role', PERSON_ATTRIBUTES);
+const PRESENTER = /* @__PURE__ */ createTag('presenter', 'role', PERSON_ATTRIBUTES);
+const COMMENTATOR = /* @__PURE__ */ createTag('commentator', 'role', PERSON_ATTRIBUTES);
+const GUEST = /* @__PURE__ */ createTag('guest', 'role', PERSON_ATTRIBUTES);
 const RATING = /* @__PURE__ */ createTag('rating', 'system');
 const STAR_RATING = /* @__PURE__ */ createTag('star-rating', 'system');
 
@@ -781,6 +819,12 @@ const REMEMBERED_NAMES = 256;
 const extraNamesByName = /* @__PURE__ */ new Map<string, ExtraNames>();
 let recentExtraNames: ExtraNames | undefined;
 
+// A name as XML 1.0 defines it
+const XML_NAME =
+  /^[:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}][-.0-9:A-Z_a-z\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]*$/u;
+
+// Returns the markup for an extra element or attribute name. A name is checked the first
+// time it is seen, and only valid names are remembered.
 function getExtraNames(name: string): ExtraNames {
   if (recentExtraNames !== undefined && recentExtraNames.name === name) {
     return recentExtraNames;
@@ -788,6 +832,11 @@ function getExtraNames(name: string): ExtraNames {
 
   let names = extraNamesByName.get(name);
   if (names === undefined) {
+    if (typeof name !== 'string' || !XML_NAME.test(name)) {
+      failWrite(
+        `the name of an extra element or attribute must be a valid XML name, got ${typeof name === 'string' ? JSON.stringify(name) : describeType(name)}`,
+      );
+    }
     // The markup is made from the copy, so that it does not keep the parsed document in memory
     const copiedName = copyValue(name);
     names = {
@@ -814,15 +863,33 @@ function getExtraNames(name: string): ExtraNames {
  * function that every element shares. A property read that sees objects of many shapes
  * is several times slower than one that sees the few shapes of one kind of element.
  */
-function writeExtraAttributes(attributes: Record<string, string> | undefined): void {
+function writeExtraAttributes(
+  attributes: Record<string, string> | undefined,
+  dtdAttributes: readonly string[] = NO_ATTRIBUTES,
+): void {
   if (attributes === undefined || !writeExtensions) {
     return;
   }
+  isObject('extraAttributes', attributes);
 
   for (const name in attributes) {
+    // The attribute would be written twice, which makes the XML invalid
+    if (dtdAttributes.includes(name)) {
+      failWrite(`extraAttributes cannot have ${name}, because the XMLTV DTD has that attribute on this element`);
+    }
     addMarkup(getExtraNames(name).attribute);
-    writeValue(escapeAttribute(attributes[name]));
+    writeExtraAttributeValue('extraAttributes', name, attributes[name]);
     addMarkup(QUOTE);
+  }
+}
+
+function writeExtraAttributeValue(field: string, name: string, value: unknown): void {
+  if (typeof value === 'string') {
+    writeValue(escapeAttribute(value));
+  } else if (typeof value === 'number') {
+    writeValue('' + value);
+  } else {
+    failWrite(`${field}.${name} must be a string or a number, got ${describeType(value)}`);
   }
 }
 
@@ -832,10 +899,11 @@ function writeExtraElement(element: XmltvExtraElement): void {
   startLine();
 
   if (attributes !== undefined) {
+    isObject('extra.attributes', attributes);
     addMarkup(names.start);
     for (const name in attributes) {
       addMarkup(getExtraNames(name).attribute);
-      writeValue(escapeAttribute(attributes[name]));
+      writeExtraAttributeValue('extra.attributes', name, attributes[name]);
       addMarkup(QUOTE);
     }
   }
@@ -891,7 +959,7 @@ function writeTextElement(
     (attribute !== undefined && typeof attribute !== 'string')
   ) {
     writeValue(tag.start + formatAttribute(tag.attribute, tag.attributePrefix, attribute));
-    writeExtraAttributes(element.extraAttributes);
+    writeExtraAttributes(element.extraAttributes, tag.dtdAttributes);
     addMarkup(TAG_END);
   } else if (attribute === undefined) {
     addMarkup(tag.open);
@@ -956,7 +1024,7 @@ function writeIcons(list: XmltvIcon[] | undefined): void {
           formatAttribute('width', ' width="', width) +
           formatAttribute('height', ' height="', height),
       );
-      writeExtraAttributes(icon.extraAttributes);
+      writeExtraAttributes(icon.extraAttributes, ICON_ATTRIBUTES);
       addMarkup(EMPTY_TAG_END);
       continue;
     }
@@ -1000,7 +1068,8 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
     const image = list[i];
     const type = image.type;
     const size = image.size;
-    const orient = image.orient;
+    // The type allows lower case, but the DTD only allows P and L
+    const orient = image.orient === 'p' ? 'P' : image.orient === 'l' ? 'L' : image.orient;
     const system = image.system;
     startLine();
 
@@ -1012,7 +1081,7 @@ function writeImages(list: (XmltvImage | XmltvCreditImage)[] | undefined): void 
           formatAttribute('orient', ' orient="', orient) +
           formatAttribute('system', ' system="', system),
       );
-      writeExtraAttributes(image.extraAttributes);
+      writeExtraAttributes(image.extraAttributes, IMAGE_ATTRIBUTES);
       addMarkup(TAG_END);
     } else if (!writeKnownValueMarkup(IMAGE_OPENS, type, size, orient, system)) {
       writeValueMarkup(
@@ -1060,7 +1129,7 @@ function writePeople(tag: Tag, list: XmltvPerson[] | undefined): void {
           formatAttribute('role', ' role="', role) +
           formatYesOrNo('guest', ' guest="yes"', ' guest="no"', guest),
       );
-      writeExtraAttributes(person.extraAttributes);
+      writeExtraAttributes(person.extraAttributes, tag.dtdAttributes);
       addMarkup(TAG_END);
     } else if (role === undefined) {
       if (guest === undefined) {
@@ -1137,7 +1206,7 @@ function writeRatings(tag: Tag, list: XmltvRating[] | undefined): void {
       (system !== undefined && typeof system !== 'string')
     ) {
       writeValue(tag.start + formatAttribute('system', ' system="', system));
-      writeExtraAttributes(rating.extraAttributes);
+      writeExtraAttributes(rating.extraAttributes, SYSTEM_ATTRIBUTES);
       addMarkup(TAG_END);
     } else if (system === undefined) {
       addMarkup(tag.open);
@@ -1172,7 +1241,7 @@ function writeChannel(value: XmltvChannel): void {
   writeValue(escapeAttribute(id));
   if (writeExtensions && value.extraAttributes !== undefined) {
     addMarkup(QUOTE);
-    writeExtraAttributes(value.extraAttributes);
+    writeExtraAttributes(value.extraAttributes, CHANNEL_ATTRIBUTES);
     addMarkup(TAG_END);
   } else {
     addMarkup(END_OF_VALUE_AND_TAG);
@@ -1293,7 +1362,7 @@ function writeProgramme(value: XmltvProgramme): void {
     writeValue(escapeAttribute(channel));
     if (writeExtensions && value.extraAttributes !== undefined) {
       addMarkup(QUOTE);
-      writeExtraAttributes(value.extraAttributes);
+      writeExtraAttributes(value.extraAttributes, PROGRAMME_ATTRIBUTES);
       addMarkup(TAG_END);
     } else {
       addMarkup(END_OF_VALUE_AND_TAG);
@@ -1305,7 +1374,7 @@ function writeProgramme(value: XmltvProgramme): void {
         formatAttribute('channel', ' channel="', channel) +
         formatAttribute('clumpidx', ' clumpidx="', clumpidx),
     );
-    writeExtraAttributes(value.extraAttributes);
+    writeExtraAttributes(value.extraAttributes, PROGRAMME_ATTRIBUTES);
     addMarkup(TAG_END);
   }
 
@@ -1346,7 +1415,7 @@ function writeProgramme(value: XmltvProgramme): void {
     startLine();
     if (writeExtensions && length.extraAttributes !== undefined) {
       writeValue('<length units="' + escapeAttribute(units) + '"');
-      writeExtraAttributes(length.extraAttributes);
+      writeExtraAttributes(length.extraAttributes, LENGTH_ATTRIBUTES);
       addMarkup(TAG_END);
     } else {
       addOpenTag(LENGTH_OPENS, units);
@@ -1371,7 +1440,7 @@ function writeProgramme(value: XmltvProgramme): void {
 
       if (typeof system !== 'string' || (writeExtensions && episode.extraAttributes !== undefined)) {
         writeValue('<episode-num' + formatAttribute('system', ' system="', system));
-        writeExtraAttributes(episode.extraAttributes);
+        writeExtraAttributes(episode.extraAttributes, SYSTEM_ATTRIBUTES);
         addMarkup(TAG_END);
       } else {
         addOpenTag(EPISODE_NUM_OPENS, system);
@@ -1409,7 +1478,7 @@ function writeProgramme(value: XmltvProgramme): void {
     const shownChannel = previouslyShown.channel;
     if (writeExtensions && previouslyShown.extraAttributes !== undefined) {
       writeValue(formatAttribute('channel', ' channel="', shownChannel));
-      writeExtraAttributes(previouslyShown.extraAttributes);
+      writeExtraAttributes(previouslyShown.extraAttributes, PREVIOUSLY_SHOWN_ATTRIBUTES);
       addMarkup(EMPTY_TAG_END);
     } else if (shownChannel === undefined) {
       addMarkup(EMPTY_TAG_END);
@@ -1449,7 +1518,7 @@ function writeProgramme(value: XmltvProgramme): void {
         (type !== undefined && typeof type !== 'string')
       ) {
         writeValue('<subtitles' + formatAttribute('type', ' type="', type));
-        writeExtraAttributes(subtitle.extraAttributes);
+        writeExtraAttributes(subtitle.extraAttributes, SUBTITLES_ATTRIBUTES);
         addMarkup(TAG_END);
       } else if (type === undefined) {
         addMarkup(SUBTITLES_OPEN);
@@ -1491,7 +1560,7 @@ function writeProgramme(value: XmltvProgramme): void {
             formatAttribute('reviewer', ' reviewer="', reviewer) +
             formatAttribute('lang', ' lang="', lang),
         );
-        writeExtraAttributes(review.extraAttributes);
+        writeExtraAttributes(review.extraAttributes, REVIEW_ATTRIBUTES);
         addMarkup(TAG_END);
       } else if (!writeKnownValueMarkup(REVIEW_OPENS, type, source, reviewer, lang)) {
         writeValueMarkup(
@@ -1691,7 +1760,7 @@ export function write(xmltv: Xmltv, options?: WriteXmltvOptions): string {
         formatAttribute('generator-info-name', ' generator-info-name="', xmltv.generatorInfoName) +
         formatAttribute('generator-info-url', ' generator-info-url="', xmltv.generatorInfoUrl),
     );
-    writeExtraAttributes(xmltv.extraAttributes);
+    writeExtraAttributes(xmltv.extraAttributes, TV_ATTRIBUTES);
     addMarkup(TAG_END);
     const linesBefore = openContainer();
 
